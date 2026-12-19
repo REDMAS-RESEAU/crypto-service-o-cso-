@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Crypto Service O (CSO) — Web3 Exchange</title>
+  <style>
+    :root {
+      --violet-pur: #8000FF;
+      --violet-dark: #6200C4;
+      --violet-soft: #F3E8FF;
+      --jaune: #FDE047;
+      --jaune-dark: #EAB308;
+      --blanc: #FFFFFF;
+      --bg: #F8F7FC;
+      --text: #1F1635;
+      --muted: #645B7C;
+      --border: #E5E0F2;
+      --success: #16A34A;
+      --warning: #D97706;
+      --danger: #DC2626;
+      --radius: 14px;
+      --shadow: 0 6px 20px rgba(128, 0, 255, 0.08);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      display: flex;
+      min-height: 100vh;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      width: 260px;
+      background: var(--violet-pur);
+      color: var(--blanc);
+      display: flex;
+      flex-direction: column;
+      padding: 20px 14px;
+      position: fixed;
+      inset: 0 auto 0 0;
+      z-index: 40;
+      overflow-y: auto;
+      transition: transform 0.25s ease;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 4px 8px 18px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.18);
+      margin-bottom: 14px;
+    }
+    .brand-logo {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: var(--jaune);
+      color: var(--violet-pur);
+      font-weight: 900;
+      font-size: 16px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    .brand h1 { font-size: 16px; font-weight: 800; line-height: 1.2; }
+    .brand span { font-size: 11px; opacity: 0.85; display: block; }
+
+    .nav-btn {
+      width: 100%;
+      background: transparent;
+      border: none;
+      color: rgba(255, 255, 255, 0.9);
+      text-align: left;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 4px;
+      transition: 0.15s ease;
+    }
+    .nav-btn:hover { background: rgba(255, 255, 255, 0.14); }
+    .nav-btn.active {
+      background: var(--jaune);
+      color: var(--violet-pur);
+      font-weight: 700;
+    }
+    .sidebar-footer {
+      margin-top: auto;
+      padding: 12px;
+      border-radius: 10px;
+      background: rgba(0, 0, 0, 0.18);
+      font-size: 11px;
+      line-height: 1.4;
+      color: rgba(255, 255, 255, 0.9);
+    }
+
+    /* Main */
+    .main {
+      flex: 1;
+      margin-left: 260px;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    .banner-demo {
+      background: var(--jaune);
+      color: var(--text);
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 9px 18px;
+      text-align: center;
+      border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+    }
+    .topbar {
+      background: var(--blanc);
+      padding: 14px 24px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .topbar-left { display: flex; align-items: center; gap: 12px; }
+    .topbar-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .menu-toggle {
+      display: none;
+      background: var(--violet-pur);
+      color: var(--blanc);
+      border: none;
+      border-radius: 8px;
+      padding: 8px 11px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .page-title { font-size: 19px; font-weight: 800; color: var(--violet-pur); }
+    .badge-mode {
+      background: var(--violet-soft);
+      color: var(--violet-pur);
+      border: 1px solid rgba(128, 0, 255, 0.25);
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .content { padding: 24px; max-width: 1240px; width: 100%; margin: 0 auto; }
+    .view { display: none; }
+    .view.active { display: block; animation: fadeIn 0.2s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 20px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 20px; }
+    .card {
+      background: var(--blanc);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow);
+      margin-bottom: 16px;
+    }
+    .card-violet { background: var(--violet-pur); color: var(--blanc); border: none; }
+    .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 8px; }
+    .card-title { font-size: 15px; font-weight: 700; }
+    .price-big { font-size: 24px; font-weight: 900; margin: 6px 0; }
+    .muted { color: var(--muted); font-size: 12.5px; }
+    .card-violet .muted { color: rgba(255, 255, 255, 0.85); }
+
+    .pill { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+    .pill-yellow { background: var(--jaune); color: var(--violet-pur); }
+    .pill-violet { background: var(--violet-soft); color: var(--violet-pur); }
+    .pill-green { background: #DCFCE7; color: #166534; }
+    .pill-orange { background: #FEF3C7; color: #92400E; }
+    .pill-red { background: #FEE2E2; color: #991B1B; }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    th, td { padding: 11px 12px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    th { color: var(--muted); font-weight: 700; font-size: 12px; text-transform: uppercase; background: #FAF8FE; }
+
+    .form-group { margin-bottom: 14px; }
+    label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 6px; color: var(--text); }
+    input, select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      font-size: 14px;
+      background: var(--blanc);
+      color: var(--text);
+    }
+    input:focus, select:focus { outline: none; border-color: var(--violet-pur); }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 16px;
+      border-radius: 10px;
+      border: none;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      transition: 0.15s ease;
+    }
+    .btn-primary { background: var(--violet-pur); color: var(--blanc); }
+    .btn-primary:hover { background: var(--violet-dark); }
+    .btn-yellow { background: var(--jaune); color: var(--violet-pur); }
+    .btn-yellow:hover { background: var(--jaune-dark); }
+    .btn-outline { background: transparent; border: 1.5px solid var(--border); color: var(--text); }
+    .btn-disabled { background: #E5E7EB; color: #6B7280; cursor: not-allowed; }
+
+    .result-box {
+      background: var(--violet-soft);
+      border: 1.5px solid rgba(128, 0, 255, 0.25);
+      border-radius: 12px;
+      padding: 16px;
+      margin-top: 14px;
+    }
+    .result-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 6px 0;
+      font-size: 14px;
+      border-bottom: 1px dashed rgba(128, 0, 255, 0.2);
+    }
+    .result-row:last-child { border-bottom: none; font-weight: 800; color: var(--violet-pur); font-size: 16px; }
+
+    .notice {
+      background: #FEF9C3;
+      border-left: 4px solid var(--jaune-dark);
+      padding: 12px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      margin-bottom: 16px;
+    }
+    .status-msg { font-size: 13px; margin-top: 10px; font-weight: 600; }
+
+    .overlay { display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.45); z-index: 30; }
+    @media (max-width: 960px) {
+      .grid-3, .grid-2 { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 768px) {
+      .sidebar { transform: translateX(-100%); }
+      .sidebar.open { transform: translateX(0); }
+      .overlay.open { display: block; }
+      .main { margin-left: 0; }
+      .menu-toggle { display: inline-block; }
+      .content { padding: 16px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="overlay" id="overlay" onclick="toggleSidebar(false)"></div>
+
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="brand-logo">CSO</div>
+      <div>
+        <h1>Crypto Service O</h1>
+        <span>PI-Centric Web3 Exchange</span>
+      </div>
+    </div>
+
+    <button class="nav-btn active" onclick="showView('dashboard', 'Accueil / Dashboard', this)">Accueil / Dashboard</button>
+    <button class="nav-btn" onclick="showView('price-center', 'PI Price Center', this)">PI Price Center</button>
+    <button class="nav-btn" onclick="showView('wallet', 'PI Wallet', this)">PI Wallet</button>
+    <button class="nav-btn" onclick="showView('converter', 'PI Converter', this)">PI Converter</button>
+    <button class="nav-btn" onclick="showView('trading', 'Exchange / Spot Trading', this)">Exchange / Spot Trading</button>
+    <button class="nav-btn" onclick="showView('dex', 'Pi DEX', this)">Pi DEX</button>
+    <button class="nav-btn" onclick="showView('amm', 'AMM (Liquidité)', this)">AMM</button>
+    <button class="nav-btn" onclick="showView('launchpad', 'Launchpad', this)">Launchpad</button>
+    <button class="nav-btn" onclick="showView('payments', 'PI Payments', this)">PI Payments</button>
+    <button class="nav-btn" onclick="showView('security', 'Compte / Sécurité', this)">Compte / Sécurité</button>
+    <button class="nav-btn" onclick="showView('admin', 'Administration', this)">Administration</button>
+
+    <div class="sidebar-footer">
+      <strong>Projet :</strong> crypto-service-4581c<br />
+      <strong>Référence interne :</strong> <span id="sidebarRate">314 159 USD/PI</span><br />
+      <em>Mode démo — Opérations réelles verrouillées.</em>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="banner-demo">
+      MODE DÉMONSTRATION CSO — La référence interne (1 PI = 314 159 USD) est un indicateur interne non garanti comme prix de marché ou valeur de rachat.
+    </div>
+
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="menu-toggle" onclick="toggleSidebar(true)">Menu</button>
+        <div class="page-title" id="pageTitle">Accueil / Dashboard</div>
+      </div>
+      <div class="topbar-right">
+        <span class="badge-mode" id="authBadge">Invité (Déconnecté)</span>
+        <button class="btn btn-outline" id="btnAuthQuick" onclick="jumpTo('security', 'Compte / Sécurité')">Connexion</button>
+        <button class="btn btn-yellow" id="btnLogout" style="display:none;" onclick="logoutUser()">Déconnexion</button>
+      </div>
+    </header>
+
+    <section class="content">
+      <!-- 1. DASHBOARD -->
+      <div class="view active" id="view-dashboard">
+        <div class="grid-3">
+          <div class="card card-violet">
+            <div class="card-header">
+              <span class="card-title">PI Internal Price</span>
+              <span class="pill pill-yellow">Interne fixe</span>
+            </div>
+            <div class="price-big" id="dashInternalRate">314 159 USD</div>
+            <div class="muted">Référence interne CSO pour calculs éligibles uniquement.</div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">PI DEX Price</span>
+              <span class="pill pill-orange">Hors ligne</span>
+            </div>
+            <div class="price-big">—</div>
+            <div class="muted">Aucun flux DEX réel connecté. Zéro cotation inventée.</div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">PI CEX Price</span>
+              <span class="pill pill-orange">Hors ligne</span>
+            </div>
+            <div class="price-big">—</div>
+            <div class="muted">Source CEX à brancher et horodater en Phase 2/6.</div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">Synthèse du compte (Grand livre test)</span>
+              <span class="pill pill-violet">V2.1</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Statut</th><th>PI</th><th>Équivalent interne (USD)</th></tr></thead>
+                <tbody>
+                  <tr><td>Disponible</td><td>0,010 PI</td><td>3 141,59 USD</td></tr>
+                  <tr><td>En attente</td><td>0,000 PI</td><td>0,00 USD</td></tr>
+                  <tr><td>Bloqué / Réservé</td><td>0,000 PI</td><td>0,00 USD</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header"><span class="card-title">Actions rapides</span></div>
+            <div style="display:flex; flex-wrap:wrap; gap:10px;">
+              <button class="btn btn-primary" onclick="jumpTo('converter', 'PI Converter')">PI Converter</button>
+              <button class="btn btn-yellow" onclick="jumpTo('security', 'Compte / Sécurité')">Connexion Firebase</button>
+              <button class="btn btn-outline" onclick="jumpTo('admin', 'Administration')">Administration</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. PRICE CENTER -->
+      <div class="view" id="view-price-center">
+        <div class="notice">Les trois prix PI ont des graphiques et historiques séparés. Aucune fusion en un cours unique.</div>
+        <div class="grid-3">
+          <div class="card">
+            <div class="card-header"><span class="card-title">PI Internal Price</span><span class="pill pill-yellow" id="centerRatePill">314 159 USD</span></div>
+            <p class="muted">Valeur interne fixe de projet. Non garantie en externe.</p>
+          </div>
+          <div class="card">
+            <div class="card-header"><span class="card-title">PI DEX Price</span><span class="pill pill-orange">Indisponible</span></div>
+            <p class="muted">Affichera paire, pool, liquidité, volume, frais et horodatage.</p>
+          </div>
+          <div class="card">
+            <div class="card-header"><span class="card-title">PI CEX Price</span><span class="pill pill-orange">Indisponible</span></div>
+            <p class="muted">Affichera exchange, paire, volume, horodatage et statut.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. WALLET -->
+      <div class="view" id="view-wallet">
+        <div class="card">
+          <div class="card-header"><span class="card-title">Portefeuille PI (Démo)</span><span class="pill pill-red">Réel désactivé</span></div>
+          <p class="muted" style="margin-bottom:12px;">Dépôts, retraits et transferts réels restent désactivés tant que le modèle custodial/non-custodial et les audits ne sont pas validés.</p>
+          <button class="btn btn-disabled" disabled>Déposer PI</button>
+          <button class="btn btn-disabled" disabled>Retirer PI</button>
+        </div>
+      </div>
+
+      <!-- 4. CONVERTER -->
+      <div class="view" id="view-converter">
+        <div class="card">
+          <div class="card-header"><span class="card-title">Simulateur de conversion PI</span><span class="pill pill-yellow">fee_engine</span></div>
+          <div class="grid-2">
+            <div class="form-group">
+              <label for="calcMode">Mode de calcul</label>
+              <select id="calcMode" onchange="runConversion()">
+                <option value="internal">internal_conversion (Référence interne)</option>
+                <option value="market">market_conversion (DEX/CEX non connecté)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="piAmount">Montant en PI</label>
+              <input type="number" id="piAmount" value="0.01" min="0" step="0.001" oninput="runConversion()" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="feeRate">Frais simulés (%)</label>
+            <input type="number" id="feeRate" value="0.5" min="0" max="10" step="0.1" oninput="runConversion()" />
+          </div>
+          <div class="result-box" id="convResult"></div>
+        </div>
+      </div>
+
+      <!-- 5. TRADING -->
+      <div class="view" id="view-trading">
+        <div class="card">
+          <div class="card-header"><span class="card-title">Spot Trading</span><span class="pill pill-orange">Phase 6</span></div>
+          <p class="muted">Paires envisagées : PI/USDT, PI/BTC, PI/ETH, PI/USDC, BTC/USDT, ETH/USDT. Ordres réels désactivés.</p>
+        </div>
+      </div>
+
+      <!-- 6. DEX -->
+      <div class="view" id="view-dex">
+        <div class="card">
+          <div class="card-header"><span class="card-title">Pi DEX</span><span class="pill pill-violet">Intégrations officielles</span></div>
+          <p class="muted">Module réservé aux pools, prix et swaps officiellement accessibles sur Pi.</p>
+        </div>
+      </div>
+
+      <!-- 7. AMM -->
+      <div class="view" id="view-amm">
+        <div class="card">
+          <div class="card-header"><span class="card-title">AMM</span><span class="pill pill-red">Risques</span></div>
+          <div class="notice">Risques de pertes impermanentes et de contrats intelligents. Désactivé en démo.</div>
+        </div>
+      </div>
+
+      <!-- 8. LAUNCHPAD -->
+      <div class="view" id="view-launchpad">
+        <div class="card">
+          <div class="card-header"><span class="card-title">Launchpad</span><span class="pill pill-orange">Contrôles requis</span></div>
+          <p class="muted">Ventes de tokens désactivées avant contrôles juridiques, techniques et de sécurité.</p>
+        </div>
+      </div>
+
+      <!-- 9. PAYMENTS -->
+      <div class="view" id="view-payments">
+        <div class="card">
+          <div class="card-header"><span class="card-title">PI Payments</span><span class="pill pill-violet">Anti-rejeu</span></div>
+          <p class="muted">Confirmation serveur et vérification réseau obligatoires (aucune capture d'écran comme preuve).</p>
+        </div>
+      </div>
+
+      <!-- 10. SECURITY / AUTH -->
+      <div class="view" id="view-security">
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header"><span class="card-title">Connexion / Inscription Firebase</span><span class="pill pill-violet">Auth</span></div>
+            <div class="form-group">
+              <label for="authEmail">Adresse e-mail</label>
+              <input type="email" id="authEmail" placeholder="exemple@domaine.com" />
+            </div>
+            <div class="form-group">
+              <label for="authPass">Mot de passe</label>
+              <input type="password" id="authPass" placeholder="Minimum 6 caractères" />
+            </div>
+            <div style="display:flex; gap:10px; flex-wrap:wrap;">
+              <button class="btn btn-primary" onclick="loginUser()">Se connecter</button>
+              <button class="btn btn-yellow" onclick="registerUser()">Créer un compte</button>
+            </div>
+            <div class="status-msg" id="authStatus"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header"><span class="card-title">Profil & Sécurité CSO</span><span class="pill pill-green">Garde-fous</span></div>
+            <p class="muted" id="profileSummary">Connectez-vous pour charger votre profil Firestore (users/{uid}).</p>
+            <ul style="padding-left:20px; font-size:13.5px; margin-top:12px;">
+              <li>Rôles prévus : <code>admin</code>, <code>coll
+                aborator</code>, <code>user</code></li>
+              <li>Aucun secret blockchain dans le frontend</li>
+              <li>Conformité KYC/AML/KYB et cadre juridique (Bénin)</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- 11. ADMIN -->
+      <div class="view" id="view-admin">
+        <div class="card">
+          <div class="card-header"><span class="card-title">Administration & Gouvernance CSO</span><span class="pill pill-violet">Rôle admin</span></div>
+          <div class="form-group">
+            <label for="adminRateInput">Référence interne PI (USD / PI)</label>
+            <input type="number" id="adminRateInput" value="314159" step="1" />
+          </div>
+          <button class="btn btn-primary" id="btnSaveRate" onclick="saveInternalRate()">Enregistrer dans Firestore (admin)</button>
+          <div class="status-msg" id="adminStatus"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><span class="card-title">Journal d'audit (audit_logs)</span></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Action</th><th>Acteur</th><th>Détails</th></tr></thead>
+              <tbody id="auditBody">
+                <tr><td colspan="3" class="muted">Connectez-vous avec un compte admin ou collaborateur pour lire l'audit.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js";
+    import {
+      getAuth, onAuthStateChanged, signInWithEmailAndPassword,
+      createUserWithEmailAndPassword, signOut
+    } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js";
+    import {
+      getFirestore, doc, getDoc, setDoc, collection, addDoc,
+      query, orderBy, limit, getDocs, serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBi5TW3kVJTeIXz7WGQyqDiuuELkWlMOpw",
+      authDomain: "crypto-service-4581c.firebaseapp.com",
+      projectId: "crypto-service-4581c",
+      storageBucket: "crypto-service-4581c.firebasestorage.app",
+      messagingSenderId: "314853406048",
+      appId: "1:314853406048:web:ccd1600efd5d429e8b1a05"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    let internalRateUsd = 314159;
+    let currentRole = "guest";
+    const USD_TO_EUR = 0.92;
+    const USD_TO_FCFA = 600;
+
+    function formatMoney(val, decimals = 2) {
+      return Number(val).toLocaleString("fr-FR", { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+    }
+
+    function applyRateUI(rate) {
+      internalRateUsd = Number(rate) || 314159;
+      document.getElementById("sidebarRate").textContent = `${formatMoney(internalRateUsd, 0)} USD/PI`;
+      document.getElementById("dashInternalRate").textContent = `${formatMoney(internalRateUsd, 0)} USD`;
+      document.getElementById("centerRatePill").textContent = `${formatMoney(internalRateUsd, 0)} USD`;
+      document.getElementById("adminRateInput").value = internalRateUsd;
+      runConversion();
+    }
+
+    async function loadConfigRate() {
+      try {
+        const snap = await getDoc(doc(db, "config", "price_internal"));
+        if (snap.exists() && snap.data().rate_usd) {
+          applyRateUI(snap.data().rate_usd);
+        }
+      } catch (_) {
+        applyRateUI(314159);
+      }
+    }
+
+    async function loadAuditLogs() {
+      const tbody = document.getElementById("auditBody");
+      if (!["admin", "collaborator"].includes(currentRole)) {
+        tbody.innerHTML = `<tr><td colspan="3" class="muted">Accès réservé aux rôles admin ou collaborateur.</td></tr>`;
+        return;
+      }
+      try {
+        const q = query(collection(db, "audit_logs"), orderBy("created_at", "desc"), limit(15));
+        const snap = await getDocs(q);
+        if (snap.empty) {
+          tbody.innerHTML = `<tr><td colspan="3" class="muted">Aucune entrée d'audit.</td></tr>`;
+          return;
+        }
+        tbody.innerHTML = snap.docs.map(d => {
+          const x = d.data();
+          return `<tr><td>${x.action || "-"}</td><td>${x.actor_email || x.actor_uid || "-"}</td><td>${JSON.stringify(x.metadata || {})}</td></tr>`;
+        }).join("");
+      } catch (e) {
+        tbody.innerHTML = `<tr><td colspan="3" class="muted">Lecture impossible : ${e.message}</td></tr>`;
+      }
+    }
+
+    window.showView = function(id, title, btn) {
+      document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+      document.getElementById("view-" + id).classList.add("active");
+      document.getElementById("pageTitle").textContent = title;
+      document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      toggleSidebar(false);
+    };
+
+    window.jumpTo = function(id, title) {
+      const targetBtn = Array.from(document.querySelectorAll(".nav-btn")).find(b => b.getAttribute("onclick").includes("'" + id + "'"));
+      showView(id, title, targetBtn);
+    };
+
+    window.toggleSidebar = function(open) {
+      document.getElementById("sidebar").classList.toggle("open", open);
+      document.getElementById("overlay").classList.toggle("open", open);
+    };
+
+    window.runConversion = function() {
+      const mode = document.getElementById("calcMode").value;
+      const box = document.getElementById("convResult");
+      if (mode === "market") {
+        box.innerHTML = `<div class="muted"><strong>Source indisponible :</strong> Aucun cours DEX/CEX réel connecté.</div>`;
+        return;
+      }
+      const amount = Math.max(0, parseFloat(document.getElementById("piAmount").value) || 0);
+      const feePct = Math.max(0, parseFloat(document.getElementById("feeRate").value) || 0);
+      const grossUsd = amount * internalRateUsd;
+      const feeUsd = grossUsd * (feePct / 100);
+      const netUsd = grossUsd - feeUsd;
+      box.innerHTML = `
+        <div class="result-row"><span>Source</span><span>Référence interne (${formatMoney(internalRateUsd, 0)} USD/PI)</span></div>
+        <div class="result-row"><span>Montant brut</span><span>${formatMoney(grossUsd, 2)} USD</span></div>
+        <div class="result-row"><span>Frais (${feePct}%)</span><span>- ${formatMoney(feeUsd, 2)} USD</span></div>
+        <div class="result-row"><span>Net EUR</span><span>${formatMoney(netUsd * USD_TO_EUR, 2)} EUR</span></div>
+        <div class="result-row"><span>Net FCFA</span><span>${formatMoney(netUsd * USD_TO_FCFA, 0)} FCFA</span></div>
+        <div class="result-row"><span>Net USD</span><span>${formatMoney(netUsd, 2)} USD</span></div>
+      `;
+    };
+
+    window.loginUser = async function() {
+      const email = document.getElementById("authEmail").value.trim();
+      const pass = document.getElementById("authPass").value;
+      const st = document.getElementById("authStatus");
+      try {
+        await signInWithEmailAndPassword(auth, email, pass);
+        st.textContent = "Connexion réussie.";
+      } catch (e) {
+        st.textContent = "Erreur : " + e.message;
+      }
+    };
+
+    window.registerUser = async function() {
+      const email = document.getElementById("authEmail").value.trim();
+      const pass = document.getElementById("authPass").value;
+      const st = document.getElementById("authStatus");
+      try {
+        const cred = await createUserWithEmailAndPassword(auth, email, pass);
+        await setDoc(doc(db, "users", cred.user.uid), {
+          email: cred.user.email,
+          role: "user",
+          created_at: serverTimestamp()
+        });
+        st.textContent = "Compte créé avec le rôle user.";
+      } catch (e) {
+        st.textContent = "Erreur : " + e.message;
+      }
+    };
+
+    window.logoutUser = async function() {
+      await signOut(auth);
+    };
+
+    window.saveInternalRate = async function() {
+      const st = document.getElementById("adminStatus");
+      const val = Number(document.getElementById("adminRateInput").value);
+      if (!auth.currentUser || currentRole !== "admin") {
+        st.textContent = "Action refusée : rôle admin requis.";
+        return;
+      }
+      if (!val || val <= 0) {
+        st.textContent = "Montant invalide.";
+        return;
+      }
+      try {
+        await setDoc(doc(db, "config", "price_internal"), {
+          symbol: "PI/USD",
+          rate_usd: val,
+          updated_by: auth.currentUser.uid,
+          updated_at: serverTimestamp()
+        }, { merge: true });
+        await addDoc(collection(db, "audit_logs"), {
+          action: "UPDATE_INTERNAL_RATE",
+          actor_uid: auth.currentUser.uid,
+          actor_email: auth.currentUser.email,
+          metadata: { rate_usd: val },
+          created_at: serverTimestamp()
+        });
+        applyRateUI(val);
+        st.textContent = "Référence interne enregistrée et journalisée.";
+        loadAuditLogs();
+      } catch (e) {
+        st.textContent = "Erreur Firestore : " + e.message;
+      }
+    };
+
+    onAuthStateChanged(auth, async (user) => {
+      const badge = document.getElementById("authBadge");
+      const btnQuick = document.getElementById("btnAuthQuick");
+      const btnLogout = document.getElementById("btnLogout");
+      const profileSummary = document.getElementById("profileSummary");
+
+      if (!user) {
+        currentRole = "guest";
+        badge.textContent = "Invité (Déconnecté)";
+        btnQuick.style.display = "inline-flex";
+        btnLogout.style.display = "none";
+        profileSummary.textContent = "Connectez-vous pour charger votre profil Firestore (users/{uid}).";
+        loadAuditLogs();
+        return;
+      }
+
+      btnQuick.style.display = "none";
+      btnLogout.style.display = "inline-flex";
+      let role = "user";
+      try {
+        const snap = await getDoc(doc(db, "users", user.uid));
+        if (snap.exists() && snap.data().role) role = snap.data().role;
+      } catch (_) {}
+      currentRole = role;
+      badge.textContent = `${user.email} (${role})`;
+      profileSummary.textContent = `UID : ${user.uid} • Rôle : ${role}`;
+      loadAuditLogs();
+    });
+
+    loadConfigRate();
+    runConversion();
+  </script>
+</body>
+</html>
