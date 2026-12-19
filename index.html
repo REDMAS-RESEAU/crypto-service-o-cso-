@@ -16,9 +16,6 @@
       --text: #1F1635;
       --muted: #645B7C;
       --border: #E5E0F2;
-      --success: #16A34A;
-      --warning: #D97706;
-      --danger: #DC2626;
       --radius: 14px;
       --shadow: 0 6px 20px rgba(128, 0, 255, 0.08);
     }
@@ -33,7 +30,6 @@
       min-height: 100vh;
     }
 
-    /* Sidebar */
     .sidebar {
       width: 260px;
       background: var(--violet-pur);
@@ -81,9 +77,6 @@
       font-size: 14px;
       font-weight: 500;
       cursor: pointer;
-      display: flex;
-      align-items: center;
-      gap: 10px;
       margin-bottom: 4px;
       transition: 0.15s ease;
     }
@@ -103,7 +96,6 @@
       color: rgba(255, 255, 255, 0.9);
     }
 
-    /* Main */
     .main {
       flex: 1;
       margin-left: 260px;
@@ -133,8 +125,7 @@
       top: 0;
       z-index: 20;
     }
-    .topbar-left { display: flex; align-items: center; gap: 12px; }
-    .topbar-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .topbar-left, .topbar-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
     .menu-toggle {
       display: none;
       background: var(--violet-pur);
@@ -193,7 +184,7 @@
     th { color: var(--muted); font-weight: 700; font-size: 12px; text-transform: uppercase; background: #FAF8FE; }
 
     .form-group { margin-bottom: 14px; }
-    label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 6px; color: var(--text); }
+    label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 6px; }
     input, select {
       width: 100%;
       padding: 10px 12px;
@@ -203,7 +194,6 @@
       background: var(--blanc);
       color: var(--text);
     }
-    input:focus, select:focus { outline: none; border-color: var(--violet-pur); }
 
     .btn {
       display: inline-flex;
@@ -216,12 +206,10 @@
       font-weight: 700;
       font-size: 14px;
       cursor: pointer;
-      transition: 0.15s ease;
     }
     .btn-primary { background: var(--violet-pur); color: var(--blanc); }
     .btn-primary:hover { background: var(--violet-dark); }
     .btn-yellow { background: var(--jaune); color: var(--violet-pur); }
-    .btn-yellow:hover { background: var(--jaune-dark); }
     .btn-outline { background: transparent; border: 1.5px solid var(--border); color: var(--text); }
     .btn-disabled { background: #E5E7EB; color: #6B7280; cursor: not-allowed; }
 
@@ -252,9 +240,7 @@
     .status-msg { font-size: 13px; margin-top: 10px; font-weight: 600; }
 
     .overlay { display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.45); z-index: 30; }
-    @media (max-width: 960px) {
-      .grid-3, .grid-2 { grid-template-columns: 1fr; }
-    }
+    @media (max-width: 960px) { .grid-3, .grid-2 { grid-template-columns: 1fr; } }
     @media (max-width: 768px) {
       .sidebar { transform: translateX(-100%); }
       .sidebar.open { transform: translateX(0); }
@@ -264,6 +250,7 @@
       .content { padding: 16px; }
     }
   </style>
+  <script src="https://sdk.minepi.com/pi-sdk.js"></script>
 </head>
 <body>
   <div class="overlay" id="overlay" onclick="toggleSidebar(false)"></div>
@@ -286,19 +273,19 @@
     <button class="nav-btn" onclick="showView('amm', 'AMM (Liquidité)', this)">AMM</button>
     <button class="nav-btn" onclick="showView('launchpad', 'Launchpad', this)">Launchpad</button>
     <button class="nav-btn" onclick="showView('payments', 'PI Payments', this)">PI Payments</button>
-    <button class="nav-btn" onclick="showView('security', 'Compte / Sécurité', this)">Compte / Sécurité</button>
+    <button class="nav-btn" onclick="showView('security', 'Compte Pi / Sécurité', this)">Compte Pi / Sécurité</button>
     <button class="nav-btn" onclick="showView('admin', 'Administration', this)">Administration</button>
 
     <div class="sidebar-footer">
-      <strong>Projet :</strong> crypto-service-4581c<br />
+      <strong>Auth :</strong> Compte Pi uniquement<br />
       <strong>Référence interne :</strong> <span id="sidebarRate">314 159 USD/PI</span><br />
-      <em>Mode démo — Opérations réelles verrouillées.</em>
+      <em>Opérations réelles verrouillées en démo.</em>
     </div>
   </aside>
 
   <main class="main">
     <div class="banner-demo">
-      MODE DÉMONSTRATION CSO — La référence interne (1 PI = 314 159 USD) est un indicateur interne non garanti comme prix de marché ou valeur de rachat.
+      MODE DÉMONSTRATION CSO — Connexion via compte Pi uniquement. La référence interne (1 PI = 314 159 USD) n'est pas garantie comme prix de marché.
     </div>
 
     <header class="topbar">
@@ -307,100 +294,65 @@
         <div class="page-title" id="pageTitle">Accueil / Dashboard</div>
       </div>
       <div class="topbar-right">
-        <span class="badge-mode" id="authBadge">Invité (Déconnecté)</span>
-        <button class="btn btn-outline" id="btnAuthQuick" onclick="jumpTo('security', 'Compte / Sécurité')">Connexion</button>
-        <button class="btn btn-yellow" id="btnLogout" style="display:none;" onclick="logoutUser()">Déconnexion</button>
+        <span class="badge-mode" id="piBadge">Compte Pi non connecté</span>
+        <button class="btn btn-yellow" id="btnPiTop" onclick="connectPiAccount()">Connexion avec Pi</button>
+        <button class="btn btn-outline" id="btnPiLogout" style="display:none;" onclick="disconnectPiSession()">Déconnecter</button>
       </div>
     </header>
 
     <section class="content">
-      <!-- 1. DASHBOARD -->
       <div class="view active" id="view-dashboard">
         <div class="grid-3">
           <div class="card card-violet">
-            <div class="card-header">
-              <span class="card-title">PI Internal Price</span>
-              <span class="pill pill-yellow">Interne fixe</span>
-            </div>
+            <div class="card-header"><span class="card-title">PI Internal Price</span><span class="pill pill-yellow">Interne fixe</span></div>
             <div class="price-big" id="dashInternalRate">314 159 USD</div>
             <div class="muted">Référence interne CSO pour calculs éligibles uniquement.</div>
           </div>
           <div class="card">
-            <div class="card-header">
-              <span class="card-title">PI DEX Price</span>
-              <span class="pill pill-orange">Hors ligne</span>
-            </div>
+            <div class="card-header"><span class="card-title">PI DEX Price</span><span class="pill pill-orange">Hors ligne</span></div>
             <div class="price-big">—</div>
-            <div class="muted">Aucun flux DEX réel connecté. Zéro cotation inventée.</div>
+            <div class="muted">Aucun flux DEX réel connecté.</div>
           </div>
           <div class="card">
-            <div class="card-header">
-              <span class="card-title">PI CEX Price</span>
-              <span class="pill pill-orange">Hors ligne</span>
-            </div>
+            <div class="card-header"><span class="card-title">PI CEX Price</span><span class="pill pill-orange">Hors ligne</span></div>
             <div class="price-big">—</div>
-            <div class="muted">Source CEX à brancher et horodater en Phase 2/6.</div>
+            <div class="muted">Source CEX non connectée.</div>
           </div>
         </div>
 
-        <div class="grid-2">
-          <div class="card">
-            <div class="card-header">
-              <span class="card-title">Synthèse du compte (Grand livre test)</span>
-              <span class="pill pill-violet">V2.1</span>
-            </div>
-            <div class="table-wrap">
-              <table>
-                <thead><tr><th>Statut</th><th>PI</th><th>Équivalent interne (USD)</th></tr></thead>
-                <tbody>
-                  <tr><td>Disponible</td><td>0,010 PI</td><td>3 141,59 USD</td></tr>
-                  <tr><td>En attente</td><td>0,000 PI</td><td>0,00 USD</td></tr>
-                  <tr><td>Bloqué / Réservé</td><td>0,000 PI</td><td>0,00 USD</td></tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-          <div class="card">
-            <div class="card-header"><span class="card-title">Actions rapides</span></div>
-            <div style="display:flex; flex-wrap:wrap; gap:10px;">
-              <button class="btn btn-primary" onclick="jumpTo('converter', 'PI Converter')">PI Converter</button>
-              <button class="btn btn-yellow" onclick="jumpTo('security', 'Compte / Sécurité')">Connexion Firebase</button>
-              <button class="btn btn-outline" onclick="jumpTo('admin', 'Administration')">Administration</button>
-            </div>
+        <div class="card">
+          <div class="card-header"><span class="card-title">Synthèse du compte (Grand livre test)</span><span class="pill pill-violet">V2.1</span></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Statut</th><th>PI</th><th>Équivalent interne (USD)</th></tr></thead>
+              <tbody>
+                <tr><td>Disponible</td><td>0,010 PI</td><td>3 141,59 USD</td></tr>
+                <tr><td>En attente</td><td>0,000 PI</td><td>0,00 USD</td></tr>
+                <tr><td>Bloqué / Réservé</td><td>0,000 PI</td><td>0,00 USD</td></tr>
+              </tbody>
+            </table>
           </div>
         </div>
       </div>
 
-      <!-- 2. PRICE CENTER -->
       <div class="view" id="view-price-center">
         <div class="notice">Les trois prix PI ont des graphiques et historiques séparés. Aucune fusion en un cours unique.</div>
         <div class="grid-3">
-          <div class="card">
-            <div class="card-header"><span class="card-title">PI Internal Price</span><span class="pill pill-yellow" id="centerRatePill">314 159 USD</span></div>
-            <p class="muted">Valeur interne fixe de projet. Non garantie en externe.</p>
-          </div>
-          <div class="card">
-            <div class="card-header"><span class="card-title">PI DEX Price</span><span class="pill pill-orange">Indisponible</span></div>
-            <p class="muted">Affichera paire, pool, liquidité, volume, frais et horodatage.</p>
-          </div>
-          <div class="card">
-            <div class="card-header"><span class="card-title">PI CEX Price</span><span class="pill pill-orange">Indisponible</span></div>
-            <p class="muted">Affichera exchange, paire, volume, horodatage et statut.</p>
-          </div>
+          <div class="card"><div class="card-header"><span class="card-title">PI Internal Price</span><span class="pill pill-yellow" id="centerRatePill">314 159 USD</span></div><p class="muted">Valeur interne fixe de projet.</p></div>
+          <div class="card"><div class="card-header"><span class="card-title">PI DEX Price</span><span class="pill pill-orange">Indisponible</span></div><p class="muted">En attente de connecteur officiel.</p></div>
+          <div class="card"><div class="card-header"><span class="card-title">PI CEX Price</span><span class="pill pill-orange">Indisponible</span></div><p class="muted">En attente de source horodatée.</p></div>
         </div>
       </div>
 
-      <!-- 3. WALLET -->
       <div class="view" id="view-wallet">
         <div class="card">
-          <div class="card-header"><span class="card-title">Portefeuille PI (Démo)</span><span class="pill pill-red">Réel désactivé</span></div>
-          <p class="muted" style="margin-bottom:12px;">Dépôts, retraits et transferts réels restent désactivés tant que le modèle custodial/non-custodial et les audits ne sont pas validés.</p>
+          <div class="card-header"><span class="card-title">Portefeuille PI</span><span class="pill pill-red">Réel désactivé</span></div>
+          <p class="muted" style="margin-bottom:12px;">Dépôts, retraits et transferts réels désactivés en phase de démonstration.</p>
           <button class="btn btn-disabled" disabled>Déposer PI</button>
           <button class="btn btn-disabled" disabled>Retirer PI</button>
         </div>
       </div>
 
-      <!-- 4. CONVERTER -->
       <div class="view" id="view-converter">
         <div class="card">
           <div class="card-header"><span class="card-title">Simulateur de conversion PI</span><span class="pill pill-yellow">fee_engine</span></div>
@@ -425,201 +377,76 @@
         </div>
       </div>
 
-      <!-- 5. TRADING -->
-      <div class="view" id="view-trading">
-        <div class="card">
-          <div class="card-header"><span class="card-title">Spot Trading</span><span class="pill pill-orange">Phase 6</span></div>
-          <p class="muted">Paires envisagées : PI/USDT, PI/BTC, PI/ETH, PI/USDC, BTC/USDT, ETH/USDT. Ordres réels désactivés.</p>
-        </div>
-      </div>
+      <div class="view" id="view-trading"><div class="card"><div class="card-header"><span class="card-title">Spot Trading</span><span class="pill pill-orange">Phase 6</span></div><p class="muted">Ordres réels désactivés.</p></div></div>
+      <div class="view" id="view-dex"><div class="card"><div class="card-header"><span class="card-title">Pi DEX</span><span class="pill pill-violet">SDK officiel</span></div><p class="muted">Consultation des pools et swaps selon disponibilité officielle.</p></div></div>
+      <div class="view" id="view-amm"><div class="card"><div class="card-header"><span class="card-title">AMM</span><span class="pill pill-red">Risques</span></div><div class="notice">Risques de pertes impermanentes et de contrats intelligents.</div></div></div>
+      <div class="view" id="view-launchpad"><div class="card"><div class="card-header"><span class="card-title">Launchpad</span><span class="pill pill-orange">Contrôles requis</span></div><p class="muted">Ventes de tokens désactivées avant audits et conformité.</p></div></div>
+      <div class="view" id="view-payments"><div class="card"><div class="card-header"><span class="card-title">PI Payments</span><span class="pill pill-violet">Vérification serveur</span></div><p class="muted">Confirmation côté serveur et anti-rejeu obligatoires.</p></div></div>
 
-      <!-- 6. DEX -->
-      <div class="view" id="view-dex">
-        <div class="card">
-          <div class="card-header"><span class="card-title">Pi DEX</span><span class="pill pill-violet">Intégrations officielles</span></div>
-          <p class="muted">Module réservé aux pools, prix et swaps officiellement accessibles sur Pi.</p>
-        </div>
-      </div>
-
-      <!-- 7. AMM -->
-      <div class="view" id="view-amm">
-        <div class="card">
-          <div class="card-header"><span class="card-title">AMM</span><span class="pill pill-red">Risques</span></div>
-          <div class="notice">Risques de pertes impermanentes et de contrats intelligents. Désactivé en démo.</div>
-        </div>
-      </div>
-
-      <!-- 8. LAUNCHPAD -->
-      <div class="view" id="view-launchpad">
-        <div class="card">
-          <div class="card-header"><span class="card-title">Launchpad</span><span class="pill pill-orange">Contrôles requis</span></div>
-          <p class="muted">Ventes de tokens désactivées avant contrôles juridiques, techniques et de sécurité.</p>
-        </div>
-      </div>
-
-      <!-- 9. PAYMENTS -->
-      <div class="view" id="view-payments">
-        <div class="card">
-          <div class="card-header"><span class="card-title">PI Payments</span><span class="pill pill-violet">Anti-rejeu</span></div>
-          <p class="muted">Confirmation serveur et vérification réseau obligatoires (aucune capture d'écran comme preuve).</p>
-        </div>
-      </div>
-
-      <!-- 10. SECURITY / AUTH -->
       <div class="view" id="view-security">
-        <div class="grid-2">
-          <div class="card">
-            <div class="card-header"><span class="card-title">Connexion / Inscription Firebase</span><span class="pill pill-violet">Auth</span></div>
-            <div class="form-group">
-              <label for="authEmail">Adresse e-mail</label>
-              <input type="email" id="authEmail" placeholder="exemple@domaine.com" />
-            </div>
-            <div class="form-group">
-              <label for="authPass">Mot de passe</label>
-              <input type="password" id="authPass" placeholder="Minimum 6 caractères" />
-            </div>
-            <div style="display:flex; gap:10px; flex-wrap:wrap;">
-              <button class="btn btn-primary" onclick="loginUser()">Se connecter</button>
-              <button class="btn btn-yellow" onclick="registerUser()">Créer un compte</button>
-            </div>
-            <div class="status-msg" id="authStatus"></div>
+        <div class="card">
+          <div class="card-header"><span class="card-title">Authentification directe Compte Pi</span><span class="pill pill-yellow">Pi SDK</span></div>
+          <p class="muted" id="piEnvInfo">Vérification de l'environnement Pi Browser en cours...</p>
+          <div style="margin-top:14px; display:flex; gap:10px; flex-wrap:wrap;">
+            <button class="btn btn-primary" onclick="connectPiAccount()">Se connecter avec mon compte Pi</button>
           </div>
-
-          <div class="card">
-            <div class="card-header"><span class="card-title">Profil & Sécurité CSO</span><span class="pill pill-green">Garde-fous</span></div>
-            <p class="muted" id="profileSummary">Connectez-vous pour charger votre profil Firestore (users/{uid}).</p>
-            <ul style="padding-left:20px; font-size:13.5px; margin-top:12px;">
-              <li>Rôles prévus : <code>admin</code>, <code>coll
-                aborator</code>, <code>user</code></li>
-              <li>Aucun secret blockchain dans le frontend</li>
-              <li>Conformité KYC/AML/KYB et cadre juridique (Bénin)</li>
-            </ul>
-          </div>
+          <div class="status-msg" id="piStatus"></div>
+          <p class="muted" id="piProfile" style="margin-top:12px;">Aucune session Pi vérifiée côté serveur.</p>
         </div>
       </div>
 
-      <!-- 11. ADMIN -->
       <div class="view" id="view-admin">
         <div class="card">
-          <div class="card-header"><span class="card-title">Administration & Gouvernance CSO</span><span class="pill pill-violet">Rôle admin</span></div>
+          <div class="card-header"><span class="card-title">Administration & Gouvernance CSO</span><span class="pill pill-violet">Accès vérifié</span></div>
           <div class="form-group">
             <label for="adminRateInput">Référence interne PI (USD / PI)</label>
             <input type="number" id="adminRateInput" value="314159" step="1" />
           </div>
-          <button class="btn btn-primary" id="btnSaveRate" onclick="saveInternalRate()">Enregistrer dans Firestore (admin)</button>
+          <button class="btn btn-primary" onclick="saveInternalRate()">Enregistrer (vérification serveur requise)</button>
           <div class="status-msg" id="adminStatus"></div>
-        </div>
-
-        <div class="card">
-          <div class="card-header"><span class="card-title">Journal d'audit (audit_logs)</span></div>
-          <div class="table-wrap">
-            <table>
-              <thead><tr><th>Action</th><th>Acteur</th><th>Détails</th></tr></thead>
-              <tbody id="auditBody">
-                <tr><td colspan="3" class="muted">Connectez-vous avec un compte admin ou collaborateur pour lire l'audit.</td></tr>
-              </tbody>
-            </table>
-          </div>
         </div>
       </div>
     </section>
   </main>
 
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js";
-    import {
-      getAuth, onAuthStateChanged, signInWithEmailAndPassword,
-      createUserWithEmailAndPassword, signOut
-    } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js";
-    import {
-      getFirestore, doc, getDoc, setDoc, collection, addDoc,
-      query, orderBy, limit, getDocs, serverTimestamp
-    } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
-
-    const firebaseConfig = {
-      apiKey: "AIzaSyBi5TW3kVJTeIXz7WGQyqDiuuELkWlMOpw",
-      authDomain: "crypto-service-4581c.firebaseapp.com",
-      projectId: "crypto-service-4581c",
-      storageBucket: "crypto-service-4581c.firebasestorage.app",
-      messagingSenderId: "314853406048",
-      appId: "1:314853406048:web:ccd1600efd5d429e8b1a05"
-    };
-
-    const app = initializeApp(firebaseConfig);
-    const auth = getAuth(app);
-    const db = getFirestore(app);
+  <script>
+    // Endpoint backend à configurer (vérification officielle de l'auth Pi + rôles côté serveur)
+    const CSO_AUTH_ENDPOINT = ""; // ex. "https://votre-api.example.com/api/pi/auth"
 
     let internalRateUsd = 314159;
-    let currentRole = "guest";
+    let piSession = null;
     const USD_TO_EUR = 0.92;
     const USD_TO_FCFA = 600;
 
-    function formatMoney(val, decimals = 2) {
-      return Number(val).toLocaleString("fr-FR", { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
-    }
-
-    function applyRateUI(rate) {
-      internalRateUsd = Number(rate) || 314159;
-      document.getElementById("sidebarRate").textContent = `${formatMoney(internalRateUsd, 0)} USD/PI`;
-      document.getElementById("dashInternalRate").textContent = `${formatMoney(internalRateUsd, 0)} USD`;
-      document.getElementById("centerRatePill").textContent = `${formatMoney(internalRateUsd, 0)} USD`;
-      document.getElementById("adminRateInput").value = internalRateUsd;
-      runConversion();
-    }
-
-    async function loadConfigRate() {
-      try {
-        const snap = await getDoc(doc(db, "config", "price_internal"));
-        if (snap.exists() && snap.data().rate_usd) {
-          applyRateUI(snap.data().rate_usd);
-        }
-      } catch (_) {
-        applyRateUI(314159);
+    function initPiSdk() {
+      const info = document.getElementById("piEnvInfo");
+      if (window.Pi && typeof window.Pi.init === "function") {
+        window.Pi.init({ version: "2.0", sandbox: false });
+        info.textContent = "Pi SDK détecté. Vous pouvez lancer la connexion directe avec votre compte Pi.";
+      } else {
+        info.textContent = "Pi SDK non détecté dans ce navigateur. Ouvrez CSO dans Pi Browser pour authentifier un compte Pi.";
       }
     }
 
-    async function loadAuditLogs() {
-      const tbody = document.getElementById("auditBody");
-      if (!["admin", "collaborator"].includes(currentRole)) {
-        tbody.innerHTML = `<tr><td colspan="3" class="muted">Accès réservé aux rôles admin ou collaborateur.</td></tr>`;
-        return;
-      }
-      try {
-        const q = query(collection(db, "audit_logs"), orderBy("created_at", "desc"), limit(15));
-        const snap = await getDocs(q);
-        if (snap.empty) {
-          tbody.innerHTML = `<tr><td colspan="3" class="muted">Aucune entrée d'audit.</td></tr>`;
-          return;
-        }
-        tbody.innerHTML = snap.docs.map(d => {
-          const x = d.data();
-          return `<tr><td>${x.action || "-"}</td><td>${x.actor_email || x.actor_uid || "-"}</td><td>${JSON.stringify(x.metadata || {})}</td></tr>`;
-        }).join("");
-      } catch (e) {
-        tbody.innerHTML = `<tr><td colspan="3" class="muted">Lecture impossible : ${e.message}</td></tr>`;
-      }
-    }
-
-    window.showView = function(id, title, btn) {
+    function showView(id, title, btn) {
       document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
       document.getElementById("view-" + id).classList.add("active");
       document.getElementById("pageTitle").textContent = title;
       document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
       if (btn) btn.classList.add("active");
       toggleSidebar(false);
-    };
+    }
 
-    window.jumpTo = function(id, title) {
-      const targetBtn = Array.from(document.querySelectorAll(".nav-btn")).find(b => b.getAttribute("onclick").includes("'" + id + "'"));
-      showView(id, title, targetBtn);
-    };
-
-    window.toggleSidebar = function(open) {
+    function toggleSidebar(open) {
       document.getElementById("sidebar").classList.toggle("open", open);
       document.getElementById("overlay").classList.toggle("open", open);
-    };
+    }
 
-    window.runConversion = function() {
+    function formatMoney(val, decimals = 2) {
+      return Number(val).toLocaleString("fr-FR", { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+    }
+
+    function runConversion() {
       const mode = document.getElementById("calcMode").value;
       const box = document.getElementById("convResult");
       if (mode === "market") {
@@ -639,104 +466,77 @@
         <div class="result-row"><span>Net FCFA</span><span>${formatMoney(netUsd * USD_TO_FCFA, 0)} FCFA</span></div>
         <div class="result-row"><span>Net USD</span><span>${formatMoney(netUsd, 2)} USD</span></div>
       `;
-    };
+    }
 
-    window.loginUser = async function() {
-      const email = document.getElementById("authEmail").value.trim();
-      const pass = document.getElementById("authPass").value;
-      const st = document.getElementById("authStatus");
-      try {
-        await signInWithEmailAndPassword(auth, email, pass);
-        st.textContent = "Connexion réussie.";
-      } catch (e) {
-        st.textContent = "Erreur : " + e.message;
-      }
-    };
+    function onIncompletePaymentFound(payment) {
+      console.warn("Paiement Pi incomplet détecté :", payment);
+    }
 
-    window.registerUser = async function() {
-      const email = document.getElementById("authEmail").value.trim();
-      const pass = document.getElementById("authPass").value;
-      const st = document.getElementById("authStatus");
-      try {
-        const cred = await createUserWithEmailAndPassword(auth, email, pass);
-        await setDoc(doc(db, "users", cred.user.uid), {
-          email: cred.user.email,
-          role: "user",
-          created_at: serverTimestamp()
-        });
-        st.textContent = "Compte créé avec le rôle user.";
-      } catch (e) {
-        st.textContent = "Erreur : " + e.message;
-      }
-    };
-
-    window.logoutUser = async function() {
-      await signOut(auth);
-    };
-
-    window.saveInternalRate = async function() {
-      const st = document.getElementById("adminStatus");
-      const val = Number(document.getElementById("adminRateInput").value);
-      if (!auth.currentUser || currentRole !== "admin") {
-        st.textContent = "Action refusée : rôle admin requis.";
+    async function connectPiAccount() {
+      const st = document.getElementById("piStatus");
+      if (!window.Pi || typeof window.Pi.authenticate !== "function") {
+        st.textContent = "Connexion impossible hors Pi Browser (aucune session simulée).";
         return;
       }
+      try {
+        st.textContent = "Authentification Pi en cours...";
+        const authResult = await window.Pi.authenticate(["username", "payments"], onIncompletePaymentFound);
+
+        if (!CSO_AUTH_ENDPOINT) {
+          st.textContent = "Auth Pi reçue côté client. Configurez CSO_AUTH_ENDPOINT pour vérifier l'identité côté serveur.";
+          return;
+        }
+
+        const res = await fetch(CSO_AUTH_ENDPOINT, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            accessToken: authResult.accessToken,
+            uid: authResult.user.uid,
+            username: authResult.user.username
+          })
+        });
+        if (!res.ok) throw new Error("Échec de vérification serveur");
+        piSession = await res.json();
+
+        document.getElementById("piBadge").textContent = `@${piSession.username} (${piSession.role || "user"})`;
+        document.getElementById("btnPiTop").style.display = "none";
+        document.getElementById("btnPiLogout").style.display = "inline-flex";
+        document.getElementById("piProfile").textContent = `Compte Pi vérifié : @${piSession.username} • Rôle : ${piSession.role || "user"}`;
+        st.textContent = "Connexion Pi validée.";
+      } catch (err) {
+        st.textContent = "Erreur Pi Auth : " + err.message;
+      }
+    }
+
+    function disconnectPiSession() {
+      piSession = null;
+      document.getElementById("piBadge").textContent = "Compte Pi non connecté";
+      document.getElementById("btnPiTop").style.display = "inline-flex";
+      document.getElementById("btnPiLogout").style.display = "none";
+      document.getElementById("piProfile").textContent = "Aucune session Pi vérifiée côté serveur.";
+    }
+
+    function saveInternalRate() {
+      const st = document.getElementById("adminStatus");
+      if (!piSession || piSession.role !== "admin") {
+        st.textContent = "Action refusée : session Pi admin vérifiée par le serveur requise.";
+        return;
+      }
+      const val = Number(document.getElementById("adminRateInput").value);
       if (!val || val <= 0) {
         st.textContent = "Montant invalide.";
         return;
       }
-      try {
-        await setDoc(doc(db, "config", "price_internal"), {
-          symbol: "PI/USD",
-          rate_usd: val,
-          updated_by: auth.currentUser.uid,
-          updated_at: serverTimestamp()
-        }, { merge: true });
-        await addDoc(collection(db, "audit_logs"), {
-          action: "UPDATE_INTERNAL_RATE",
-          actor_uid: auth.currentUser.uid,
-          actor_email: auth.currentUser.email,
-          metadata: { rate_usd: val },
-          created_at: serverTimestamp()
-        });
-        applyRateUI(val);
-        st.textContent = "Référence interne enregistrée et journalisée.";
-        loadAuditLogs();
-      } catch (e) {
-        st.textContent = "Erreur Firestore : " + e.message;
-      }
-    };
+      internalRateUsd = val;
+      document.getElementById("sidebarRate").textContent = `${formatMoney(internalRateUsd, 0)} USD/PI`;
+      document.getElementById("dashInternalRate").textContent = `${formatMoney(internalRateUsd, 0)} USD`;
+      document.getElementById("centerRatePill").textContent = `${formatMoney(internalRateUsd, 0)} USD`;
+      runConversion();
+      st.textContent = "Référence interne mise à jour (à persister via votre API backend).";
+    }
 
-    onAuthStateChanged(auth, async (user) => {
-      const badge = document.getElementById("authBadge");
-      const btnQuick = document.getElementById("btnAuthQuick");
-      const btnLogout = document.getElementById("btnLogout");
-      const profileSummary = document.getElementById("profileSummary");
-
-      if (!user) {
-        currentRole = "guest";
-        badge.textContent = "Invité (Déconnecté)";
-        btnQuick.style.display = "inline-flex";
-        btnLogout.style.display = "none";
-        profileSummary.textContent = "Connectez-vous pour charger votre profil Firestore (users/{uid}).";
-        loadAuditLogs();
-        return;
-      }
-
-      btnQuick.style.display = "none";
-      btnLogout.style.display = "inline-flex";
-      let role = "user";
-      try {
-        const snap = await getDoc(doc(db, "users", user.uid));
-        if (snap.exists() && snap.data().role) role = snap.data().role;
-      } catch (_) {}
-      currentRole = role;
-      badge.textContent = `${user.email} (${role})`;
-      profileSummary.textContent = `UID : ${user.uid} • Rôle : ${role}`;
-      loadAuditLogs();
-    });
-
-    loadConfigRate();
+    initPiSdk();
     runConversion();
   </script>
 </body>
