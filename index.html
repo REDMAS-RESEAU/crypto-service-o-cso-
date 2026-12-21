@@ -543,7 +543,7 @@
       try {
         st.textContent = "Étape 1/2 : Authentification Pi SDK en cours...";
         const authResult = await withTimeout(
-          window.Pi.authenticate(["username", "payments"], onIncompletePaymentFound),
+          window.Pi.authenticate(["username"], onIncompletePaymentFound),
           25000,
           "Pi.authenticate"
         );
