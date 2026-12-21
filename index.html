@@ -103,16 +103,6 @@
       flex-direction: column;
       min-width: 0;
     }
-    .banner-demo {
-      background: var(--jaune);
-      color: var(--text);
-      font-size: 12.5px;
-      font-weight: 600;
-      padding: 9px 18px;
-      text-align: center;
-      border-bottom: 1px solid rgba(0, 0, 0, 0.08);
-      display: none;
-    }
     .topbar {
       background: var(--blanc);
       padding: 14px 24px;
@@ -155,6 +145,7 @@
     .view.active { display: block; animation: fadeIn 0.2s ease; }
     @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
 
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 18px; }
     .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 20px; }
     .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 20px; }
     .card {
@@ -180,8 +171,8 @@
     .pill-red { background: #FEE2E2; color: #991B1B; }
 
     .table-wrap { overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
-    th, td { padding: 11px 12px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }
     th { color: var(--muted); font-weight: 700; font-size: 12px; text-transform: uppercase; background: #FAF8FE; }
 
     .form-group { margin-bottom: 14px; }
@@ -241,6 +232,7 @@
     .status-msg { font-size: 13px; margin-top: 10px; font-weight: 600; }
 
     .overlay { display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.45); z-index: 30; }
+    @media (max-width: 1024px) { .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     @media (max-width: 960px) { .grid-3, .grid-2 { grid-template-columns: 1fr; } }
     @media (max-width: 768px) {
       .sidebar { transform: translateX(-100%); }
@@ -279,7 +271,7 @@
 
     <div class="sidebar-footer">
       <strong>Auth :</strong> Compte Pi uniquement<br />
-      <strong>Mode SDK :</strong> Testnet<br />
+      <strong>Architecture :</strong> Non-custodial<br />
       <strong>Référence interne :</strong> <span id="sidebarRate">314 159 USD/PI</span><br />
     </div>
   </aside>
@@ -303,7 +295,7 @@
           <div class="card card-violet">
             <div class="card-header"><span class="card-title">PI Internal Price</span><span class="pill pill-yellow">Interne fixe</span></div>
             <div class="price-big" id="dashInternalRate">314 159 USD</div>
-            <div class="muted">Référence interne CSO pour calculs éligibles uniquement.</div>
+            <div class="muted" id="rateSyncMeta">Référence interne CSO pour calculs éligibles uniquement.</div>
           </div>
           <div class="card">
             <div class="card-header"><span class="card-title">PI DEX Price</span><span class="pill pill-orange">Hors ligne</span></div>
@@ -318,17 +310,14 @@
         </div>
 
         <div class="card">
-          <div class="card-header"><span class="card-title">Synthèse du compte (Grand livre test)</span><span class="pill pill-violet">V2.1</span></div>
-          <div class="table-wrap">
-            <table>
-              <thead><tr><th>Statut</th><th>PI</th><th>Équivalent interne (USD)</th></tr></thead>
-              <tbody>
-                <tr><td>Disponible</td><td>0,010 PI</td><td>3 141,59 USD</td></tr>
-                <tr><td>En attente</td><td>0,000 PI</td><td>0,00 USD</td></tr>
-                <tr><td>Bloqué / Réservé</td><td>0,000 PI</td><td>0,00 USD</td></tr>
-              </tbody>
-            </table>
+          <div class="card-header"><span class="card-title">Modèle de portefeuille (Non-custodial)</span><span class="pill pill-violet">V2.1</span></div>
+          <div class="grid-4" style="margin-bottom:10px;">
+            <div class="card" style="margin-bottom:0;"><div class="muted">Disponible (wallet Pi)</div><div class="price-big" id="bucketAvailable">Wallet Pi</div></div>
+            <div class="card" style="margin-bottom:0;"><div class="muted">En attente (CSO)</div><div class="price-big" id="bucketPending">0,000 PI</div></div>
+            <div class="card" style="margin-bottom:0;"><div class="muted">Bloqué (CSO)</div><div class="price-big" id="bucketBlocked">0,000 PI</div></div>
+            <div class="card" style="margin-bottom:0;"><div class="muted">Réservé (CSO)</div><div class="price-big" id="bucketReserved">0,000 PI</div></div>
           </div>
+          <p class="muted">En architecture non-custodial, CSO ne conserve aucun fonds réel ; les soldes on-chain restent dans votre wallet Pi.</p>
         </div>
       </div>
 
@@ -343,10 +332,10 @@
 
       <div class="view" id="view-wallet">
         <div class="card">
-          <div class="card-header"><span class="card-title">Portefeuille PI</span><span class="pill pill-red">Réel désactivé</span></div>
-          <p class="muted" style="margin-bottom:12px;">Dépôts, retraits et transferts réels désactivés en phase de démonstration.</p>
-          <button class="btn btn-disabled" disabled>Déposer PI</button>
-          <button class="btn btn-disabled" disabled>Retirer PI</button>
+          <div class="card-header"><span class="card-title">Portefeuille PI (Non-custodial)</span><span class="pill pill-violet">Self-custody</span></div>
+          <p class="muted" style="margin-bottom:12px;">Aucun dépôt ou retrait vers un compte séquestre CSO : les signatures restent dans Pi Browser.</p>
+          <button class="btn btn-disabled" disabled>Déposer PI (désactivé)</button>
+          <button class="btn btn-disabled" disabled>Retirer PI (désactivé)</button>
         </div>
       </div>
 
@@ -378,21 +367,69 @@
       <div class="view" id="view-dex"><div class="card"><div class="card-header"><span class="card-title">Pi DEX</span><span class="pill pill-violet">SDK officiel</span></div><p class="muted">Consultation des pools et swaps selon disponibilité officielle.</p></div></div>
       <div class="view" id="view-amm"><div class="card"><div class="card-header"><span class="card-title">AMM</span><span class="pill pill-red">Risques</span></div><div class="notice">Risques de pertes impermanentes et de contrats intelligents.</div></div></div>
       <div class="view" id="view-launchpad"><div class="card"><div class="card-header"><span class="card-title">Launchpad</span><span class="pill pill-orange">Contrôles requis</span></div><p class="muted">Ventes de tokens désactivées avant audits et conformité.</p></div></div>
-      <div class="view" id="view-payments"><div class="card"><div class="card-header"><span class="card-title">PI Payments</span><span class="pill pill-violet">Vérification serveur</span></div><p class="muted">Confirmation côté serveur et anti-rejeu obligatoires.</p></div></div>
 
-      <div class="view" id="view-security">
+      <div class="view" id="view-payments">
+        <div class="notice">Preuve réseau obligatoire : une capture d'écran n'est jamais acceptée. Chaque demande génère une référence unique anti-rejeu.</div>
         <div class="card">
-          <div class="card-header"><span class="card-title">Authentification directe Compte Pi</span><span class="pill pill-yellow" id="sdkModeBadge">Pi SDK (Testnet)</span></div>
-          <p class="muted" id="piEnvInfo">Vérification de l'environnement Pi Browser en cours...</p>
-          <div style="margin-top:14px; display:flex; gap:10px; flex-wrap:wrap;">
-            <button class="btn btn-primary" onclick="connectPiAccount()">Se connecter avec mon compte Pi</button>
+          <div class="card-header"><span class="card-title">Créer une demande de paiement PI</span><span class="pill pill-violet">Non-custodial</span></div>
+          <div class="grid-3">
+            <div class="form-group">
+              <label for="payAmount">Montant (PI)</label>
+              <input type="number" id="payAmount" value="0.01" min="0.0001" step="0.0001" />
+            </div>
+            <div class="form-group">
+              <label for="payRecipient">Destinataire (username ou wallet)</label>
+              <input type="text" id="payRecipient" placeholder="@Sunkanmi19860" />
+            </div>
+            <div class="form-group">
+              <label for="payMemo">Objet (memo)</label>
+              <input type="text" id="payMemo" placeholder="Commande CSO" />
+            </div>
           </div>
-          <div class="status-msg" id="piStatus"></div>
-          <p class="muted" id="piProfile" style="margin-top:12px;">Aucune session Pi vérifiée côté serveur.</p>
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <button class="btn btn-primary" onclick="createPaymentIntent()">Générer la demande</button>
+            <button class="btn btn-outline" onclick="refreshPayments()">Rafraîchir l'historique</button>
+          </div>
+          <div class="status-msg" id="payStatus"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><span class="card-title">Rapprochement réseau (anti-rejeu)</span><span class="pill pill-yellow">Vérification API Pi</span></div>
+          <div class="grid-3">
+            <div class="form-group">
+              <label for="payRefInput">Référence CSO</label>
+              <input type="text" id="payRefInput" placeholder="CSO-..." />
+            </div>
+            <div class="form-group">
+              <label for="payIdInput">paymentId Pi</label>
+              <input type="text" id="payIdInput" placeholder="pi_payment_id" />
+            </div>
+            <div class="form-group">
+              <label for="payTxInput">txid réseau (preuve)</label>
+              <input type="text" id="payTxInput" placeholder="hash transaction" />
+            </div>
+          </div>
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <button class="btn btn-outline" onclick="approvePaymentIntent()">Approuver (serveur)</button>
+            <button class="btn btn-yellow" onclick="completePaymentIntent()">Confirmer & rapprocher</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><span class="card-title">Historique des paiements</span></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Référence</th><th>Montant</th><th>Destinataire</th><th>Objet</th><th>Statut</th><th>Rapproché</th></tr>
+              </thead>
+              <tbody id="paymentsTableBody">
+                <tr><td colspan="6" class="muted">Connectez votre compte Pi pour charger l'historique.</td></tr>
+              </tbody>
+            </table>
+          </div>
         </div>
       </div>
-
-      <div class="view" id="view-admin">
+  <div class="view" id="view-admin">
         <div class="card">
           <div class="card-header"><span class="card-title">Administration & Gouvernance CSO</span><span class="pill pill-violet">Accès vérifié</span></div>
           <div class="form-group">
@@ -408,12 +445,13 @@
 
   <script>
     const CSO_API_BASE = "https://cso-bfrp.onrender.com";
+    const CSO_CONFIG_RATE_ENDPOINT = `${CSO_API_BASE}/api/config/internal-rate`;
     const CSO_AUTH_ENDPOINT = `${CSO_API_BASE}/api/pi/auth`;
     const CSO_ADMIN_RATE_ENDPOINT = `${CSO_API_BASE}/api/admin/internal-rate`;
+    const CSO_PAYMENTS_ENDPOINT = `${CSO_API_BASE}/api/payments`;
+    const CSO_LEDGER_ENDPOINT = `${CSO_API_BASE}/api/payments/ledger`;
     const CSO_TOKEN_STORAGE_KEY = "cso_pi_bearer_token";
 
-    // true = Testnet / Sandbox (aligné sur Gcoin Exchange Testnet)
-    // Passe à false uniquement lorsque l'app passera en Mainnet.
     const PI_SANDBOX_MODE = false;
 
     let internalRateUsd = 314159;
@@ -446,6 +484,9 @@
       document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
       if (btn) btn.classList.add("active");
       toggleSidebar(false);
+      if (id === "payments" && getBearerToken()) {
+        refreshPayments();
+      }
     }
 
     function toggleSidebar(open) {
@@ -457,13 +498,31 @@
       return Number(val).toLocaleString("fr-FR", { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
     }
 
-    function applyInternalRateDisplay() {
+    function applyInternalRateDisplay(metaText = "") {
       document.getElementById("sidebarRate").textContent = `${formatMoney(internalRateUsd, 0)} USD/PI`;
       document.getElementById("dashInternalRate").textContent = `${formatMoney(internalRateUsd, 0)} USD`;
       document.getElementById("centerRatePill").textContent = `${formatMoney(internalRateUsd, 0)} USD`;
       const adminInput = document.getElementById("adminRateInput");
       if (adminInput) adminInput.value = String(internalRateUsd);
+      if (metaText) {
+        const meta = document.getElementById("rateSyncMeta");
+        if (meta) meta.textContent = metaText;
+      }
       runConversion();
+    }
+
+    async function loadRemoteInternalRate() {
+      try {
+        const res = await fetch(CSO_CONFIG_RATE_ENDPOINT, { cache: "no-store" });
+        if (!res.ok) return;
+        const data = await res.json();
+        const serverRate = Number(data?.rate_usd ?? data?.internalRateUsd);
+        if (Number.isFinite(serverRate) && serverRate > 0) {
+          internalRateUsd = serverRate;
+          const by = data.updated_by ? ` par @${data.updated_by}` : "";
+          applyInternalRateDisplay(`Synchronisé Render${by}.`);
+        }
+      } catch (_) {}
     }
 
     function extractSessionToken(payload) {
@@ -588,6 +647,8 @@
         st.textContent = token
           ? "Connexion Pi validée (jeton Bearer prêt)."
           : "Connexion Pi validée (aucun jeton renvoyé par le serveur).";
+
+        refreshPayments();
       } catch (err) {
         const msg = err && err.name === "AbortError"
           ? "Timeout (fetch /api/pi/auth > 25s)"
@@ -657,7 +718,7 @@
 
         const savedRate = Number(data.rate_usd ?? data.internalRateUsd ?? val);
         internalRateUsd = Number.isFinite(savedRate) && savedRate > 0 ? savedRate : val;
-        applyInternalRateDisplay();
+        applyInternalRateDisplay("Enregistré et persisté côté Render.");
         st.textContent = `Référence interne enregistrée : ${formatMoney(internalRateUsd, 0)} USD/PI.`;
       } catch (err) {
         st.textContent = "Erreur réseau vers Render : " + err.message;
@@ -666,8 +727,107 @@
       }
     }
 
+    function authHeaders() {
+      const token = getBearerToken();
+      return {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${token}`
+      };
+    }
+
+    async function createPaymentIntent() {
+      const st = document.getElementById("payStatus");
+      if (!getBearerToken()) {
+        st.textContent = "Connectez votre compte Pi avant de créer une demande.";
+        return;
+      }
+      const amountPi = Number(document.getElementById("payAmount").value);
+      const recipient = document.getElementById("payRecipient").value.trim();
+      const memo = document.getElementById("payMemo").value.trim();
+      const idempotencyKey = `idem-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+
+      const res = await fetch(`${CSO_PAYMENTS_ENDPOINT}/intents`, {
+        method: "POST",
+        headers: authHeaders(),
+        body: JSON.stringify({ amount_pi: amountPi, recipient, memo, idempotency_key: idempotencyKey })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        st.textContent = data.error || `Erreur création (${res.status}).`;
+        return;
+      }
+      document.getElementById("payRefInput").value = data.intent.reference;
+      st.textContent = `Demande créée : ${data.intent.reference}`;
+      refreshPayments();
+    }
+
+    async function approvePaymentIntent() {
+      const st = document.getElementById("payStatus");
+      const ref = document.getElementById("payRefInput").value.trim();
+      const paymentId = document.getElementById("payIdInput").value.trim();
+      const res = await fetch(`${CSO_PAYMENTS_ENDPOINT}/${encodeURIComponent(ref)}/approve`, {
+        method: "POST",
+        headers: authHeaders(),
+        body: JSON.stringify({ paymentId })
+      });
+      const data = await res.json().catch(() => ({}));
+      st.textContent = res.ok ? `Approuvé : ${ref}` : (data.error || `Erreur (${res.status})`);
+      refreshPayments();
+    }
+
+    async function completePaymentIntent() {
+      const st = document.getElementById("payStatus");
+      const ref = document.getElementById("payRefInput").value.trim();
+      const paymentId = document.getElementById("payIdInput").value.trim();
+      const txid = document.getElementById("payTxInput").value.trim();
+      const res = await fetch(`${CSO_PAYMENTS_ENDPOINT}/${encodeURIComponent(ref)}/complete`, {
+        method: "POST",
+        headers: authHeaders(),
+        body: JSON.stringify({ paymentId, txid })
+      });
+      const data = await res.json().catch(() => ({}));
+      st.textContent = res.ok ? `Rapproché : ${ref}` : (data.error || `Erreur (${res.status})`);
+      refreshPayments();
+    }
+
+    async function refreshPayments() {
+      const token = getBearerToken();
+      if (!token) return;
+      try {
+        const [listRes, ledgerRes] = await Promise.all([
+          fetch(CSO_PAYMENTS_ENDPOINT, { headers: authHeaders() }),
+          fetch(CSO_LEDGER_ENDPOINT, { headers: authHeaders() })
+        ]);
+        if (listRes.ok) {
+          const { payments = [] } = await listRes.json();
+          const tbody = document.getElementById("paymentsTableBody");
+          if (!payments.length) {
+            tbody.innerHTML = `<tr><td colspan="6" class="muted">Aucune demande enregistrée.</td></tr>`;
+          } else {
+            tbody.innerHTML = payments.map(p => `
+              <tr>
+                <td>${p.reference}</td>
+                <td>${p.amount_pi} PI</td>
+                <td>${p.recipient}</td>
+                <td>${p.memo}</td>
+                <td>${p.status}</td>
+                <td>${p.reconciled ? "Oui" : "Non"}</td>
+              </tr>
+            `).join("");
+          }
+        }
+        if (ledgerRes.ok) {
+          const { ledger } = await ledgerRes.json();
+          document.getElementById("bucketPending").textContent = `${formatMoney(ledger.pending_pi, 3)} PI`;
+          document.getElementById("bucketBlocked").textContent = `${formatMoney(ledger.blocked_pi, 3)} PI`;
+          document.getElementById("bucketReserved").textContent = `${formatMoney(ledger.reserved_pi, 3)} PI`;
+        }
+      } catch (_) {}
+    }
+
     initPiSdk();
     applyInternalRateDisplay();
+    loadRemoteInternalRate();
   </script>
 </body>
 </html>
