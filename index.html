@@ -278,14 +278,13 @@
     <button class="nav-btn" onclick="showView('admin', 'Administration', this)">Administration</button>
 
     <div class="sidebar-footer">
-  <strong>Auth :</strong> Compte Pi uniquement<br />
-  <strong>Mode SDK :</strong> Testnet<br />
-  <strong>Référence interne :</strong> <span id="sidebarRate">314 159 USD/PI</span><br />
+      <strong>Auth :</strong> Compte Pi uniquement<br />
+      <strong>Mode SDK :</strong> Testnet<br />
+      <strong>Référence interne :</strong> <span id="sidebarRate">314 159 USD/PI</span><br />
     </div>
   </aside>
 
   <main class="main">
-    
     <header class="topbar">
       <div class="topbar-left">
         <button class="menu-toggle" onclick="toggleSidebar(true)">Menu</button>
@@ -383,7 +382,7 @@
 
       <div class="view" id="view-security">
         <div class="card">
-          <div class="card-header"><span class="card-title">Authentification directe Compte Pi</span><span class="pill pill-yellow">Pi SDK (Sandbox)</span></div>
+          <div class="card-header"><span class="card-title">Authentification directe Compte Pi</span><span class="pill pill-yellow" id="sdkModeBadge">Pi SDK (Testnet)</span></div>
           <p class="muted" id="piEnvInfo">Vérification de l'environnement Pi Browser en cours...</p>
           <div style="margin-top:14px; display:flex; gap:10px; flex-wrap:wrap;">
             <button class="btn btn-primary" onclick="connectPiAccount()">Se connecter avec mon compte Pi</button>
@@ -424,6 +423,10 @@
 
     function initPiSdk() {
       const info = document.getElementById("piEnvInfo");
+      const sdkBadge = document.getElementById("sdkModeBadge");
+      if (sdkBadge) {
+        sdkBadge.textContent = PI_SANDBOX_MODE ? "Pi SDK (Sandbox)" : "Pi SDK (Testnet)";
+      }
       if (window.Pi && typeof window.Pi.init === "function") {
         try {
           window.Pi.init({ version: "2.0", sandbox: PI_SANDBOX_MODE });
