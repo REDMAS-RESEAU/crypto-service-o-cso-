@@ -402,7 +402,7 @@
             <label for="adminRateInput">Référence interne PI (USD / PI)</label>
             <input type="number" id="adminRateInput" value="314159" step="1" />
           </div>
-          <button class="btn btn-primary" onclick="saveInternalRate()">Enregistrer (vérification serveur requise)</button>
+          <button class="btn btn-primary" id="btnSaveRate" onclick="saveInternalRate()">Enregistrer (vérification serveur requise)</button>
           <div class="status-msg" id="adminStatus"></div>
         </div>
       </div>
@@ -410,8 +410,10 @@
   </main>
 
   <script>
-    // Endpoint backend à configurer (vérification officielle de l'auth Pi + rôles côté serveur)
-    const CSO_AUTH_ENDPOINT = "https://cso-bfrp.onrender.com/api/pi/auth";
+    const CSO_API_BASE = "https://cso-bfrp.onrender.com";
+    const CSO_AUTH_ENDPOINT = `${CSO_API_BASE}/api/pi/auth`;
+    const CSO_ADMIN_RATE_ENDPOINT = `${CSO_API_BASE}/api/admin/internal-rate`;
+    const CSO_TOKEN_STORAGE_KEY = "cso_pi_bearer_token";
 
     let internalRateUsd = 314159;
     let piSession = null;
@@ -444,6 +446,46 @@
 
     function formatMoney(val, decimals = 2) {
       return Number(val).toLocaleString("fr-FR", { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+    }
+
+    function applyInternalRateDisplay() {
+      document.getElementById("sidebarRate").textContent = `${formatMoney(internalRateUsd, 0)} USD/PI`;
+      document.getElementById("dashInternalRate").textContent = `${formatMoney(internalRateUsd, 0)} USD`;
+      document.getElementById("centerRatePill").textContent = `${formatMoney(internalRateUsd, 0)} USD`;
+      const adminInput = document.getElementById("adminRateInput");
+      if (adminInput) adminInput.value = String(internalRateUsd);
+      runConversion();
+    }
+    function extractSessionToken(payload) {
+      if (!payload || typeof payload !== "object") return "";
+      return (
+        payload.token ||
+        payload.sessionToken ||
+        payload.accessToken ||
+        payload.jwt ||
+        (payload.session && (payload.session.token || payload.session.accessToken)) ||
+        ""
+      );
+    }
+
+    function getBearerToken() {
+      const fromSession = extractSessionToken(piSession);
+      if (fromSession) return fromSession;
+      try {
+        return localStorage.getItem(CSO_TOKEN_STORAGE_KEY) || "";
+      } catch (_) {
+        return "";
+      }
+    }
+
+    function storeBearerToken(token) {
+      try {
+        if (token) {
+          localStorage.setItem(CSO_TOKEN_STORAGE_KEY, token);
+        } else {
+          localStorage.removeItem(CSO_TOKEN_STORAGE_KEY);
+        }
+      } catch (_) {}
     }
 
     function runConversion() {
@@ -482,11 +524,6 @@
         st.textContent = "Authentification Pi en cours...";
         const authResult = await window.Pi.authenticate(["username", "payments"], onIncompletePaymentFound);
 
-        if (!CSO_AUTH_ENDPOINT) {
-          st.textContent = "Auth Pi reçue côté client. Configurez CSO_AUTH_ENDPOINT pour vérifier l'identité côté serveur.";
-          return;
-        }
-
         const res = await fetch(CSO_AUTH_ENDPOINT, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -496,14 +533,24 @@
             username: authResult.user.username
           })
         });
-        if (!res.ok) throw new Error("Échec de vérification serveur");
+        if (!res.ok) throw new Error(`Échec de vérification serveur (${res.status})`);
         piSession = await res.json();
+
+        const token = extractSessionToken(piSession);
+        if (token) storeBearerToken(token);
+
+        if (Number.isFinite(Number(piSession.internalRateUsd)) && Number(piSession.internalRateUsd) > 0) {
+          internalRateUsd = Number(piSession.internalRateUsd);
+          applyInternalRateDisplay();
+        }
 
         document.getElementById("piBadge").textContent = `@${piSession.username} (${piSession.role || "user"})`;
         document.getElementById("btnPiTop").style.display = "none";
         document.getElementById("btnPiLogout").style.display = "inline-flex";
         document.getElementById("piProfile").textContent = `Compte Pi vérifié : @${piSession.username} • Rôle : ${piSession.role || "user"}`;
-        st.textContent = "Connexion Pi validée.";
+        st.textContent = token
+          ? "Connexion Pi validée (jeton Bearer prêt)."
+          : "Connexion Pi validée (aucun jeton renvoyé par le serveur).";
       } catch (err) {
         st.textContent = "Erreur Pi Auth : " + err.message;
       }
@@ -511,33 +558,75 @@
 
     function disconnectPiSession() {
       piSession = null;
+      storeBearerToken("");
       document.getElementById("piBadge").textContent = "Compte Pi non connecté";
       document.getElementById("btnPiTop").style.display = "inline-flex";
       document.getElementById("btnPiLogout").style.display = "none";
       document.getElementById("piProfile").textContent = "Aucune session Pi vérifiée côté serveur.";
+      document.getElementById("piStatus").textContent = "Session déconnectée.";
     }
 
-    function saveInternalRate() {
+    async function saveInternalRate() {
       const st = document.getElementById("adminStatus");
-      if (!piSession || piSession.role !== "admin") {
-        st.textContent = "Action refusée : session Pi admin vérifiée par le serveur requise.";
+      const btn = document.getElementById("btnSaveRate");
+      const token = getBearerToken();
+
+      if (!token) {
+        st.textContent = "Action refusée : jeton Bearer absent. Reconnectez votre compte Pi.";
         return;
       }
+      if (piSession && piSession.role && piSession.role !== "admin") {
+        st.textContent = "Action refusée : rôle administrateur requis.";
+        return;
+      }
+
       const val = Number(document.getElementById("adminRateInput").value);
-      if (!val || val <= 0) {
+      if (!Number.isFinite(val) || val <= 0) {
         st.textContent = "Montant invalide.";
         return;
       }
-      internalRateUsd = val;
-      document.getElementById("sidebarRate").textContent = `${formatMoney(internalRateUsd, 0)} USD/PI`;
-      document.getElementById("dashInternalRate").textContent = `${formatMoney(internalRateUsd, 0)} USD`;
-      document.getElementById("centerRatePill").textContent = `${formatMoney(internalRateUsd, 0)} USD`;
-      runConversion();
-      st.textContent = "Référence interne mise à jour (à persister via votre API backend).";
+
+      try {
+        if (btn) btn.disabled = true;
+        st.textContent = "Enregistrement sur le serveur CSO...";
+
+        const res = await fetch(CSO_ADMIN_RATE_ENDPOINT, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${token}`
+          },
+          body: JSON.stringify({ internalRateUsd: val })
+        });
+
+        const data = await res.json().catch(() => ({}));
+
+        if (res.status === 401) {
+          disconnectPiSession();
+          st.textContent = "Session expirée ou jeton invalide (401). Reconnectez-vous avec Pi.";
+          return;
+        }
+        if (res.status === 403) {
+          st.textContent = "Accès refusé (403) : compte non autorisé dans ADMIN_USERNAMES.";
+          return;
+        }
+        if (!res.ok) {
+          st.textContent = data.message || `Erreur serveur (${res.status}).`;
+          return;
+        }
+
+        internalRateUsd = Number(data.internalRateUsd ?? val);
+        applyInternalRateDisplay();
+        st.textContent = `Référence interne enregistrée : ${formatMoney(internalRateUsd, 0)} USD/PI.`;
+      } catch (err) {
+        st.textContent = "Erreur réseau vers Render : " + err.message;
+      } finally {
+        if (btn) btn.disabled = false;
+      }
     }
 
     initPiSdk();
-    runConversion();
+    applyInternalRateDisplay();
   </script>
 </body>
 </html>
