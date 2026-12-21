@@ -509,6 +509,52 @@
           <div class="status-msg" id="adminStatus"></div>
         </div>
       </div>
+              <div class="view" id="view-trading">
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">Exchange / Spot Trading</span>
+              <span class="pill pill-orange">Lecture seule</span>
+            </div>
+            <div class="notice" style="margin-bottom:12px;">
+              Mode simulation et consultation uniquement : aucun ordre réel n'est transmis et aucun connecteur CEX n'est actif.
+            </div>
+            <div class="grid-3" style="margin-bottom:12px;">
+              <div class="form-group">
+                <label for="spotPairSelect">Paire</label>
+                <select id="spotPairSelect" onchange="renderSpotTradingReadonly()">
+                  <option value="BTC/USDT">BTC/USDT</option>
+                  <option value="ETH/USDT">ETH/USDT</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="spotOrderType">Type d'ordre</label>
+                <select id="spotOrderType" onchange="renderSpotTradingReadonly()">
+                  <option value="Market">Market</option>
+                  <option value="Limit">Limit</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="spotQtyInput">Quantité simulée</label>
+                <input type="number" id="spotQtyInput" value="0.01" min="0" step="0.01" oninput="renderSpotTradingReadonly()" />
+              </div>
+            </div>
+            <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px;">
+              <button class="btn btn-disabled" disabled>Acheter (désactivé)</button>
+              <button class="btn btn-disabled" disabled>Vendre (désactivé)</button>
+            </div>
+            <div class="grid-2">
+              <div class="card" style="margin-bottom:0;">
+                <div class="card-header"><span class="card-title">Carnet d'ordres</span></div>
+                <div id="spotOrderBookBox"></div>
+              </div>
+              <div class="card" style="margin-bottom:0;">
+                <div class="card-header"><span class="card-title">Exécutions / Historique</span></div>
+                <div id="spotExecutionsBox"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
     </section>
   </main>
 
