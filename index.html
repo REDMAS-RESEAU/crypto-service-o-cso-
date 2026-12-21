@@ -457,7 +457,7 @@
       return Number(val).toLocaleString("fr-FR", { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
     }
 
-        function applyInternalRateDisplay() {
+    function applyInternalRateDisplay() {
       document.getElementById("sidebarRate").textContent = `${formatMoney(internalRateUsd, 0)} USD/PI`;
       document.getElementById("dashInternalRate").textContent = `${formatMoney(internalRateUsd, 0)} USD`;
       document.getElementById("centerRatePill").textContent = `${formatMoney(internalRateUsd, 0)} USD`;
@@ -568,15 +568,16 @@
         try { data = JSON.parse(rawText); } catch (_) {}
 
         if (!res.ok) {
-          throw new Error(`HTTP ${res.status} — ${data.message || rawText.slice(0, 120) || "Erreur serveur"}`);
+          throw new Error(`HTTP ${res.status} — ${data.error || data.message || rawText.slice(0, 120) || "Erreur serveur"}`);
         }
 
         piSession = data;
         const token = extractSessionToken(piSession);
         if (token) storeBearerToken(token);
 
-        if (Number.isFinite(Number(piSession.internalRateUsd)) && Number(piSession.internalRateUsd) > 0) {
-          internalRateUsd = Number(piSession.internalRateUsd);
+        const serverRate = Number(piSession.rate_usd ?? piSession.internalRateUsd);
+        if (Number.isFinite(serverRate) && serverRate > 0) {
+          internalRateUsd = serverRate;
           applyInternalRateDisplay();
         }
 
@@ -634,7 +635,8 @@
           headers: {
             "Content-Type": "application/json",
             "Authorization": `Bearer ${token}`
-body: JSON.stringify({ rate_usd: val })
+          },
+          body: JSON.stringify({ rate_usd: val })
         });
 
         const data = await res.json().catch(() => ({}));
@@ -652,7 +654,9 @@ body: JSON.stringify({ rate_usd: val })
           st.textContent = data.error || data.message || `Erreur serveur (${res.status}).`;
           return;
         }
-internalRateUsd = Number(data.rate_usd ?? data.internalRateUsd ?? val);
+
+        const savedRate = Number(data.rate_usd ?? data.internalRateUsd ?? val);
+        internalRateUsd = Number.isFinite(savedRate) && savedRate > 0 ? savedRate : val;
         applyInternalRateDisplay();
         st.textContent = `Référence interne enregistrée : ${formatMoney(internalRateUsd, 0)} USD/PI.`;
       } catch (err) {
