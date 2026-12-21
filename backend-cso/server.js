@@ -7,14 +7,30 @@ const path = require("path");
 const app = express();
 app.use(express.json());
 
-// Remplacez par l'origine exacte de votre site CSO (GitHub Pages ou domaine)
-const ALLOWED_ORIGIN = process.env.ALLOWED_ORIGIN || "https://redmas-reseau.github.io";
-app.use(cors({ origin: ALLOWED_ORIGIN }));
+// Origines autorisées (séparées par virgule dans ALLOWED_ORIGIN, sans slash final)
+const allowedOrigins = (
+  process.env.ALLOWED_ORIGIN || "https://redmas-reseau.github.io"
+)
+  .split(",")
+  .map((o) => o.trim().replace(/\/+$/, ""))
+  .filter(Boolean);
+
+app.use(
+  cors({
+    origin(origin, callback) {
+      if (!origin || allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+      return callback(new Error(`Origine CORS non autorisée : ${origin}`));
+    }
+  })
+);
 
 const PI_API_BASE = process.env.PI_API_BASE || "https://api.minepi.com";
 const PI_SERVER_API_KEY = process.env.PI_SERVER_API_KEY || "";
 const SESSION_SECRET = process.env.SESSION_SECRET || "CHANGEZ_CE_SECRET_EN_PROD";
-const DATA_FILE = process.env.CSO_DATA_FILE || path.join(__dirname, "data", "cso-state.json");
+const DATA_FILE =
+  process.env.CSO_DATA_FILE || path.join(__dirname, "data", "cso-state.json");
 
 // Liste d'usernames Pi autorisés admin (séparés par virgule dans les variables d'environnement)
 const ADMIN_USERNAMES = new Set(
@@ -50,7 +66,10 @@ function loadPersistentState() {
       };
     }
   } catch (err) {
-    console.warn("Impossible de charger l'état persistant, démarrage par défaut :", err.message);
+    console.warn(
+      "Impossible de charger l'état persistant, démarrage par défaut :",
+      err.message
+    );
   }
   return structuredClone(DEFAULT_STATE);
 }
@@ -59,15 +78,21 @@ const persisted = loadPersistentState();
 const sessions = new Map(persisted.sessions.map((s) => [s.sid, s]));
 const configState = persisted.configState;
 const paymentsByRef = new Map(persisted.payments.map((p) => [p.reference, p]));
-const usedPaymentIds = new Set(persisted.payments.map((p) => p.paymentId).filter(Boolean));
-const usedTxIds = new Set(persisted.payments.map((p) => p.txid).filter(Boolean));
+const usedPaymentIds = new Set(
+  persisted.payments.map((p) => p.paymentId).filter(Boolean)
+);
+const usedTxIds = new Set(
+  persisted.payments.map((p) => p.txid).filter(Boolean)
+);
 const auditLogs = persisted.auditLogs;
 
 function savePersistentState() {
   try {
     fs.mkdirSync(path.dirname(DATA_FILE), { recursive: true });
     const now = Date.now();
-    const activeSessions = Array.from(sessions.values()).filter((s) => s.exp > now);
+    const activeSessions = Array.from(sessions.values()).filter(
+      (s) => s.exp > now
+    );
     const snapshot = {
       architecture: "non-custodial",
       configState,
@@ -96,14 +121,20 @@ function addAuditLog(action, actor, metadata = {}) {
 
 function signToken(payload) {
   const data = Buffer.from(JSON.stringify(payload)).toString("base64url");
-  const sig = crypto.createHmac("sha256", SESSION_SECRET).update(data).digest("base64url");
+  const sig = crypto
+    .createHmac("sha256", SESSION_SECRET)
+    .update(data)
+    .digest("base64url");
   return `${data}.${sig}`;
 }
 
 function verifyToken(token) {
   if (!token || !token.includes(".")) return null;
   const [data, sig] = token.split(".");
-  const expected = crypto.createHmac("sha256", SESSION_SECRET).update(data).digest("base64url");
+  const expected = crypto
+    .createHmac("sha256", SESSION_SECRET)
+    .update(data)
+    .digest("base64url");
   if (sig !== expected) return null;
   try {
     const payload = JSON.parse(Buffer.from(data, "base64url").toString("utf8"));
@@ -134,13 +165,17 @@ async function verifyPiPaymentOnNetwork(paymentId) {
     return {
       ok: false,
       configured: false,
-      reason: "PI_SERVER_API_KEY non configurée côté serveur : vérification réseau Pi impossible."
+      reason:
+        "PI_SERVER_API_KEY non configurée côté serveur : vérification réseau Pi impossible."
     };
   }
 
-  const piRes = await fetch(`${PI_API_BASE}/v2/payments/${encodeURIComponent(paymentId)}`, {
-    headers: { Authorization: `Key ${PI_SERVER_API_KEY}` }
-  });
+  const piRes = await fetch(
+    `${PI_API_BASE}/v2/payments/${encodeURIComponent(paymentId)}`,
+    {
+      headers: { Authorization: `Key ${PI_SERVER_API_KEY}` }
+    }
+  );
   if (!piRes.ok) {
     return { ok: false, reason: `API Pi a répondu ${piRes.status}.` };
   }
@@ -171,7 +206,8 @@ function computeNonCustodialBuckets(payments, username) {
 
   return {
     architecture: "non-custodial",
-    custody_note: "Soldes on-chain détenus dans le wallet Pi de l'utilisateur ; compteurs CSO indicatifs uniquement.",
+    custody_note:
+      "Soldes on-chain détenus dans le wallet Pi de l'utilisateur ; compteurs CSO indicatifs uniquement.",
     available_pi: null,
     pending_pi: Number(pending.toFixed(6)),
     blocked_pi: 0,
@@ -183,7 +219,12 @@ function computeNonCustodialBuckets(payments, username) {
 
 // Santé / état rapide
 app.get("/api/health", (_req, res) => {
-  res.json({ ok: true, architecture: "non-custodial", persistence_file: DATA_FILE });
+  res.json({
+    ok: true,
+    architecture: "non-custodial",
+    persistence_file: DATA_FILE,
+    allowed_origins: allowedOrigins
+  });
 });
 
 // 1. Vérification officielle de l'authentification Pi
@@ -199,7 +240,9 @@ app.post("/api/pi/auth", async (req, res) => {
     });
 
     if (!piRes.ok) {
-      return res.status(401).json({ error: "Échec de vérification auprès de l'API Pi." });
+      return res
+        .status(401)
+        .json({ error: "Échec de vérification auprès de l'API Pi." });
     }
 
     const piUser = await piRes.json();
@@ -207,7 +250,9 @@ app.post("/api/pi/auth", async (req, res) => {
       return res.status(403).json({ error: "Incohérence UID Pi." });
     }
 
-    const normalizedUsername = String(piUser.username || username || "").toLowerCase();
+    const normalizedUsername = String(
+      piUser.username || username || ""
+    ).toLowerCase();
     const role = ADMIN_USERNAMES.has(normalizedUsername) ? "admin" : "user";
     const sid = crypto.randomUUID();
 
@@ -256,7 +301,9 @@ app.post("/api/admin/internal-rate", requireAuth, (req, res) => {
   configState.updated_by = req.user.username;
   configState.updated_at = new Date().toISOString();
 
-  addAuditLog("UPDATE_INTERNAL_RATE", `@${req.user.username}`, { rate_usd: rateUsd });
+  addAuditLog("UPDATE_INTERNAL_RATE", `@${req.user.username}`, {
+    rate_usd: rateUsd
+  });
   savePersistentState();
 
   return res.json(configState);
@@ -297,7 +344,10 @@ app.post("/api/payments/intents", requireAuth, (req, res) => {
     }
   }
 
-  const reference = `CSO-${Date.now()}-${crypto.randomBytes(3).toString("hex").toUpperCase()}`;
+  const reference = `CSO-${Date.now()}-${crypto
+    .randomBytes(3)
+    .toString("hex")
+    .toUpperCase()}`;
   const intent = {
     reference,
     idempotency_key: idemKey || reference,
@@ -333,7 +383,9 @@ app.post("/api/payments/:reference/approve", requireAuth, (req, res) => {
     return res.status(404).json({ error: "Référence de paiement introuvable." });
   }
   if (intent.created_by !== req.user.username && req.user.role !== "admin") {
-    return res.status(403).json({ error: "Accès refusé à cette demande de paiement." });
+    return res
+      .status(403)
+      .json({ error: "Accès refusé à cette demande de paiement." });
   }
 
   const paymentId = String(req.body?.paymentId || "").trim();
@@ -341,7 +393,9 @@ app.post("/api/payments/:reference/approve", requireAuth, (req, res) => {
     return res.status(400).json({ error: "paymentId Pi requis." });
   }
   if (usedPaymentIds.has(paymentId) && intent.paymentId !== paymentId) {
-    return res.status(409).json({ error: "Rejeu détecté : paymentId déjà utilisé." });
+    return res
+      .status(409)
+      .json({ error: "Rejeu détecté : paymentId déjà utilisé." });
   }
 
   usedPaymentIds.add(paymentId);
@@ -365,19 +419,25 @@ app.post("/api/payments/:reference/complete", requireAuth, async (req, res) => {
     return res.status(404).json({ error: "Référence de paiement introuvable." });
   }
   if (intent.created_by !== req.user.username && req.user.role !== "admin") {
-    return res.status(403).json({ error: "Accès refusé à cette demande de paiement." });
+    return res
+      .status(403)
+      .json({ error: "Accès refusé à cette demande de paiement." });
   }
 
   const paymentId = String(req.body?.paymentId || intent.paymentId || "").trim();
   const txid = String(req.body?.txid || "").trim();
   if (!paymentId || !txid) {
-    return res.status(400).json({ error: "paymentId et txid réseau requis (capture d'écran refusée)." });
+    return res.status(400).json({
+      error: "paymentId et txid réseau requis (capture d'écran refusée)."
+    });
   }
   if (intent.status === "completed" && intent.txid === txid) {
     return res.status(200).json({ intent, deduplicated: true });
   }
   if (usedTxIds.has(txid) && intent.txid !== txid) {
-    return res.status(409).json({ error: "Rejeu détecté : txid déjà enregistré." });
+    return res
+      .status(409)
+      .json({ error: "Rejeu détecté : txid déjà enregistré." });
   }
 
   const check = await verifyPiPaymentOnNetwork(paymentId);
@@ -429,9 +489,10 @@ app.post("/api/payments/:reference/complete", requireAuth, async (req, res) => {
 // 8. Historique & soldes indicatifs non-custodial
 app.get("/api/payments", requireAuth, (req, res) => {
   const all = Array.from(paymentsByRef.values());
-  const visible = req.user.role === "admin"
-    ? all
-    : all.filter((p) => p.created_by === req.user.username);
+  const visible =
+    req.user.role === "admin"
+      ? all
+      : all.filter((p) => p.created_by === req.user.username);
   res.json({ payments: visible.slice(0, 100) });
 });
 
