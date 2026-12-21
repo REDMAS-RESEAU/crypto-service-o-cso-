@@ -649,11 +649,10 @@ body: JSON.stringify({ rate_usd: val })
           return;
         }
         if (!res.ok) {
-          st.textContent = data.message || `Erreur serveur (${res.status}).`;
+          st.textContent = data.error || data.message || `Erreur serveur (${res.status}).`;
           return;
         }
-
-        internalRateUsd = Number(data.internalRateUsd ?? val);
+internalRateUsd = Number(data.rate_usd ?? data.internalRateUsd ?? val);
         applyInternalRateDisplay();
         st.textContent = `Référence interne enregistrée : ${formatMoney(internalRateUsd, 0)} USD/PI.`;
       } catch (err) {
