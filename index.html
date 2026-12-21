@@ -903,10 +903,74 @@
         }
       } catch (_) {}
     }
+    const CSO_MARKETS = [
+      {
+        id: "pi-market",
+        label: "PI Market",
+        sourceType: "internal_or_feed",
+        status: "offline",
+        canTrade: false,
+        pairs: ["PI/USDT", "PI/BTC", "PI/ETH", "PI/USDC"],
+        note: "Cotation, achat/vente, conversion et historique sous réserve de liquidité et disponibilité."
+      },
+      {
+        id: "other-markets",
+        label: "Autres marchés",
+        sourceType: "cex_spot",
+        status: "readonly",
+        canTrade: false,
+        pairs: ["BTC/USDT", "ETH/USDT"],
+        note: "Trading Spot, ordres Market/Limit, carnet d'ordres et exécutions (connecteur réel requis)."
+      },
+      {
+        id: "pi-dex",
+        label: "PI DEX",
+        sourceType: "dex_pools",
+        status: "offline",
+        canTrade: false,
+        pairs: ["Pools Pi DEX"],
+        note: "Consultation de pools, swaps et liquidité selon capacités officielles disponibles."
+      }
+    ];
 
-    initPiSdk();
+    function getMarketById(id) {
+      return CSO_MARKETS.find(m => m.id === id) || CSO_MARKETS[0];
+    }
+
+    function renderMarketsOverview() {
+      const container = document.getElementById("marketsCatalogBox");
+      if (!container) return;
+      container.innerHTML = CSO_MARKETS.map(m => {
+        const badgeClass = m.status === "online" ? "pill-green" : (m.status === "readonly" ? "pill-orange" : "pill-red");
+        const statusLabel = m.status === "online" ? "En ligne" : (m.status === "readonly" ? "Lecture seule" : "Hors ligne");
+        return `
+          <div class="card" style="margin-bottom:12px;">
+            <div class="card-header">
+              <span class="card-title">${m.label}</span>
+              <span class="pill ${badgeClass}">${statusLabel}</span>
+            </div>
+            <div class="muted" style="margin-bottom:6px;"><strong>Paires :</strong> ${m.pairs.join(", ")}</div>
+            <div class="muted">${m.note}</div>
+          </div>
+        `;
+      }).join("");
+    }
+    function syncConverterPairs() {
+      const marketEl = document.getElementById("marketSelect");
+      const pairEl = document.getElementById("pairSelect");
+      if (!marketEl || !pairEl) return;
+      const market = getMarketById(marketEl.value);
+      pairEl.innerHTML = market.pairs
+        .map(pair => `<option value="${pair}">${pair}</option>`)
+        .join("");
+      runConversion();
+    }
+    
+        initPiSdk();
     applyInternalRateDisplay();
     loadRemoteInternalRate();
+    renderMarketsOverview();
+    syncConverterPairs();
   </script>
 </body>
 </html>
