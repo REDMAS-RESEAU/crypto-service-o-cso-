@@ -166,7 +166,6 @@
     .pill { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; }
     .pill-yellow { background: var(--jaune); color: var(--violet-pur); }
     .pill-violet { background: var(--violet-soft); color: var(--violet-pur); }
-    .pill-green { background: #DCFCE7; color: #166534; }
     .pill-orange { background: #FEF3C7; color: #92400E; }
     .pill-red { background: #FEE2E2; color: #991B1B; }
 
@@ -429,7 +428,76 @@
           </div>
         </div>
       </div>
-  <div class="view" id="view-admin">
+
+      <div class="view" id="view-security">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Compte Pi & Sécurité</span>
+            <span class="pill pill-violet" id="sdkModeBadge">Pi SDK</span>
+          </div>
+          <p class="muted" id="piEnvInfo" style="margin-bottom:10px;">Initialisation du SDK Pi...</p>
+          <p class="muted" id="piProfile" style="margin-bottom:10px;">Aucune session Pi vérifiée côté serveur.</p>
+           <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <button class="btn btn-primary" onclick="createPaymentIntent()">Générer la demande</button>
+            <button class="btn btn-outline" onclick="refreshPayments()">Rafraîchir l'historique</button>
+          </div>
+          <div class="status-msg" id="payStatus"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><span class="card-title">Rapprochement réseau (anti-rejeu)</span><span class="pill pill-yellow">Vérification API Pi</span></div>
+          <div class="grid-3">
+            <div class="form-group">
+              <label for="payRefInput">Référence CSO</label>
+              <input type="text" id="payRefInput" placeholder="CSO-..." />
+            </div>
+            <div class="form-group">
+              <label for="payIdInput">paymentId Pi</label>
+              <input type="text" id="payIdInput" placeholder="pi_payment_id" />
+            </div>
+            <div class="form-group">
+              <label for="payTxInput">txid réseau (preuve)</label>
+              <input type="text" id="payTxInput" placeholder="hash transaction" />
+            </div>
+          </div>
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <button class="btn btn-outline" onclick="approvePaymentIntent()">Approuver (serveur)</button>
+            <button class="btn btn-yellow" onclick="completePaymentIntent()">Confirmer & rapprocher</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><span class="card-title">Historique des paiements</span></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Référence</th><th>Montant</th><th>Destinataire</th><th>Objet</th><th>Statut</th><th>Rapproché</th></tr>
+              </thead>
+              <tbody id="paymentsTableBody">
+                <tr><td colspan="6" class="muted">Connectez votre compte Pi pour charger l'historique.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="view" id="view-security">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Compte Pi & Sécurité</span>
+            <span class="pill pill-violet" id="sdkModeBadge">Pi SDK</span>
+          </div>
+          <p class="muted" id="piEnvInfo" style="margin-bottom:10px;">Initialisation du SDK Pi...</p>
+          <p class="muted" id="piProfile" style="margin-bottom:10px;">Aucune session Pi vérifiée côté serveur.</p>
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <button class="btn btn-yellow" onclick="connectPiAccount()">Connexion avec Pi</button>
+            <button class="btn btn-outline" onclick="disconnectPiSession()">Déconnecter</button>
+          </div>
+          <div class="status-msg" id="piStatus">En attente de connexion.</div>
+        </div>
+      </div>
+
+      <div class="view" id="view-admin">
         <div class="card">
           <div class="card-header"><span class="card-title">Administration & Gouvernance CSO</span><span class="pill pill-violet">Accès vérifié</span></div>
           <div class="form-group">
@@ -459,8 +527,12 @@
     const USD_TO_EUR = 0.92;
     const USD_TO_FCFA = 600;
 
+    function setText(id, text) {
+      const el = document.getElementById(id);
+      if (el) el.textContent = text;
+    }
+
     function initPiSdk() {
-      const info = document.getElementById("piEnvInfo");
       const sdkBadge = document.getElementById("sdkModeBadge");
       if (sdkBadge) {
         sdkBadge.textContent = PI_SANDBOX_MODE ? "Pi SDK (Sandbox)" : "Pi SDK (Testnet)";
@@ -468,19 +540,20 @@
       if (window.Pi && typeof window.Pi.init === "function") {
         try {
           window.Pi.init({ version: "2.0", sandbox: PI_SANDBOX_MODE });
-          info.textContent = `Pi SDK détecté (sandbox: ${PI_SANDBOX_MODE}). Vous pouvez lancer la connexion directe avec votre compte Pi.`;
+          setText("piEnvInfo", `Pi SDK détecté (sandbox: ${PI_SANDBOX_MODE}). Vous pouvez lancer la connexion directe avec votre compte Pi.`);
         } catch (err) {
-          info.textContent = "Erreur d'initialisation Pi SDK : " + (err && err.message ? err.message : String(err));
+          setText("piEnvInfo", "Erreur d'initialisation Pi SDK : " + (err && err.message ? err.message : String(err)));
         }
       } else {
-        info.textContent = "Pi SDK non détecté dans ce navigateur. Ouvrez CSO dans Pi Browser pour authentifier un compte Pi.";
+        setText("piEnvInfo", "Pi SDK non détecté dans ce navigateur. Ouvrez CSO dans Pi Browser pour authentifier un compte Pi.");
       }
     }
 
     function showView(id, title, btn) {
       document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
-      document.getElementById("view-" + id).classList.add("active");
-      document.getElementById("pageTitle").textContent = title;
+      const target = document.getElementById("view-" + id);
+      if (target) target.classList.add("active");
+      setText("pageTitle", title);
       document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
       if (btn) btn.classList.add("active");
       toggleSidebar(false);
@@ -490,8 +563,10 @@
     }
 
     function toggleSidebar(open) {
-      document.getElementById("sidebar").classList.toggle("open", open);
-      document.getElementById("overlay").classList.toggle("open", open);
+      const sidebar = document.getElementById("sidebar");
+      const overlay = document.getElementById("overlay");
+      if (sidebar) sidebar.classList.toggle("open", open);
+      if (overlay) overlay.classList.toggle("open", open);
     }
 
     function formatMoney(val, decimals = 2) {
@@ -499,14 +574,13 @@
     }
 
     function applyInternalRateDisplay(metaText = "") {
-      document.getElementById("sidebarRate").textContent = `${formatMoney(internalRateUsd, 0)} USD/PI`;
-      document.getElementById("dashInternalRate").textContent = `${formatMoney(internalRateUsd, 0)} USD`;
-      document.getElementById("centerRatePill").textContent = `${formatMoney(internalRateUsd, 0)} USD`;
+      setText("sidebarRate", `${formatMoney(internalRateUsd, 0)} USD/PI`);
+      setText("dashInternalRate", `${formatMoney(internalRateUsd, 0)} USD`);
+      setText("centerRatePill", `${formatMoney(internalRateUsd, 0)} USD`);
       const adminInput = document.getElementById("adminRateInput");
       if (adminInput) adminInput.value = String(internalRateUsd);
       if (metaText) {
-        const meta = document.getElementById("rateSyncMeta");
-        if (meta) meta.textContent = metaText;
+        setText("rateSyncMeta", metaText);
       }
       runConversion();
     }
@@ -567,8 +641,10 @@
     }
 
     function runConversion() {
-      const mode = document.getElementById("calcMode").value;
+      const modeEl = document.getElementById("calcMode");
       const box = document.getElementById("convResult");
+      if (!modeEl || !box) return;
+      const mode = modeEl.value;
       if (mode === "market") {
         box.innerHTML = `<div class="muted"><strong>Source indisponible :</strong> Aucun cours DEX/CEX réel connecté.</div>`;
         return;
@@ -593,21 +669,21 @@
     }
 
     async function connectPiAccount() {
-      const st = document.getElementById("piStatus");
       if (!window.Pi || typeof window.Pi.authenticate !== "function") {
-        st.textContent = "Connexion impossible hors Pi Browser (aucune session simulée).";
+        setText("piStatus", "Connexion impossible hors Pi Browser (aucune session simulée).");
+        showView("security", "Compte Pi / Sécurité");
         return;
       }
 
       try {
-        st.textContent = "Étape 1/2 : Authentification Pi SDK en cours...";
+        setText("piStatus", "Étape 1/2 : Authentification Pi SDK en cours...");
         const authResult = await withTimeout(
           window.Pi.authenticate(["username"], onIncompletePaymentFound),
           25000,
           "Pi.authenticate"
         );
 
-        st.textContent = "Étape 2/2 : Vérification serveur CSO (Render)...";
+        setText("piStatus", "Étape 2/2 : Vérification serveur CSO (Render)...");
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), 25000);
 
@@ -640,56 +716,62 @@
           applyInternalRateDisplay();
         }
 
-        document.getElementById("piBadge").textContent = `@${piSession.username} (${piSession.role || "user"})`;
-        document.getElementById("btnPiTop").style.display = "none";
-        document.getElementById("btnPiLogout").style.display = "inline-flex";
-        document.getElementById("piProfile").textContent = `Compte Pi vérifié : @${piSession.username} • Rôle : ${piSession.role || "user"}`;
-        st.textContent = token
-          ? "Connexion Pi validée (jeton Bearer prêt)."
-          : "Connexion Pi validée (aucun jeton renvoyé par le serveur).";
+        setText("piBadge", `@${piSession.username} (${piSession.role || "user"})`);
+        const btnTop = document.getElementById("btnPiTop");
+        const btnLogout = document.getElementById("btnPiLogout");
+        if (btnTop) btnTop.style.display = "none";
+        if (btnLogout) btnLogout.style.display = "inline-flex";
+        setText("piProfile", `Compte Pi vérifié : @${piSession.username} • Rôle : ${piSession.role || "user"}`);
+        setText(
+          "piStatus",
+          token
+            ? "Connexion Pi validée (jeton Bearer prêt)."
+            : "Connexion Pi validée (aucun jeton renvoyé par le serveur)."
+        );
 
         refreshPayments();
       } catch (err) {
         const msg = err && err.name === "AbortError"
           ? "Timeout (fetch /api/pi/auth > 25s)"
           : (err && err.message) || String(err);
-        st.textContent = "Erreur Pi Auth : " + msg;
+        setText("piStatus", "Erreur Pi Auth : " + msg);
       }
     }
 
     function disconnectPiSession() {
       piSession = null;
       storeBearerToken("");
-      document.getElementById("piBadge").textContent = "Compte Pi non connecté";
-      document.getElementById("btnPiTop").style.display = "inline-flex";
-      document.getElementById("btnPiLogout").style.display = "none";
-      document.getElementById("piProfile").textContent = "Aucune session Pi vérifiée côté serveur.";
-      document.getElementById("piStatus").textContent = "Session déconnectée.";
+      setText("piBadge", "Compte Pi non connecté");
+      const btnTop = document.getElementById("btnPiTop");
+      const btnLogout = document.getElementById("btnPiLogout");
+      if (btnTop) btnTop.style.display = "inline-flex";
+      if (btnLogout) btnLogout.style.display = "none";
+      setText("piProfile", "Aucune session Pi vérifiée côté serveur.");
+      setText("piStatus", "Session déconnectée.");
     }
 
     async function saveInternalRate() {
-      const st = document.getElementById("adminStatus");
       const btn = document.getElementById("btnSaveRate");
       const token = getBearerToken();
 
       if (!token) {
-        st.textContent = "Action refusée : jeton Bearer absent. Reconnectez votre compte Pi.";
+        setText("adminStatus", "Action refusée : jeton Bearer absent. Reconnectez votre compte Pi.");
         return;
       }
       if (piSession && piSession.role && piSession.role !== "admin") {
-        st.textContent = "Action refusée : rôle administrateur requis.";
+        setText("adminStatus", "Action refusée : rôle administrateur requis.");
         return;
       }
 
       const val = Number(document.getElementById("adminRateInput").value);
       if (!Number.isFinite(val) || val <= 0) {
-        st.textContent = "Montant invalide.";
+        setText("adminStatus", "Montant invalide.");
         return;
       }
 
       try {
         if (btn) btn.disabled = true;
-        st.textContent = "Enregistrement sur le serveur CSO...";
+        setText("adminStatus", "Enregistrement sur le serveur CSO...");
 
         const res = await fetch(CSO_ADMIN_RATE_ENDPOINT, {
           method: "POST",
@@ -704,24 +786,24 @@
 
         if (res.status === 401) {
           disconnectPiSession();
-          st.textContent = "Session expirée ou jeton invalide (401). Reconnectez-vous avec Pi.";
+          setText("adminStatus", "Session expirée ou jeton invalide (401). Reconnectez-vous avec Pi.");
           return;
         }
         if (res.status === 403) {
-          st.textContent = "Accès refusé (403) : compte non autorisé dans ADMIN_USERNAMES.";
+          setText("adminStatus", "Accès refusé (403) : compte non autorisé dans ADMIN_USERNAMES.");
           return;
         }
         if (!res.ok) {
-          st.textContent = data.error || data.message || `Erreur serveur (${res.status}).`;
+          setText("adminStatus", data.error || data.message || `Erreur serveur (${res.status}).`);
           return;
         }
 
         const savedRate = Number(data.rate_usd ?? data.internalRateUsd ?? val);
         internalRateUsd = Number.isFinite(savedRate) && savedRate > 0 ? savedRate : val;
         applyInternalRateDisplay("Enregistré et persisté côté Render.");
-        st.textContent = `Référence interne enregistrée : ${formatMoney(internalRateUsd, 0)} USD/PI.`;
+        setText("adminStatus", `Référence interne enregistrée : ${formatMoney(internalRateUsd, 0)} USD/PI.`);
       } catch (err) {
-        st.textContent = "Erreur réseau vers Render : " + err.message;
+        setText("adminStatus", "Erreur réseau vers Render : " + err.message);
       } finally {
         if (btn) btn.disabled = false;
       }
@@ -736,9 +818,8 @@
     }
 
     async function createPaymentIntent() {
-      const st = document.getElementById("payStatus");
       if (!getBearerToken()) {
-        st.textContent = "Connectez votre compte Pi avant de créer une demande.";
+        setText("payStatus", "Connectez votre compte Pi avant de créer une demande.");
         return;
       }
       const amountPi = Number(document.getElementById("payAmount").value);
@@ -753,16 +834,15 @@
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        st.textContent = data.error || `Erreur création (${res.status}).`;
+        setText("payStatus", data.error || `Erreur création (${res.status}).`);
         return;
       }
       document.getElementById("payRefInput").value = data.intent.reference;
-      st.textContent = `Demande créée : ${data.intent.reference}`;
+      setText("payStatus", `Demande créée : ${data.intent.reference}`);
       refreshPayments();
     }
 
     async function approvePaymentIntent() {
-      const st = document.getElementById("payStatus");
       const ref = document.getElementById("payRefInput").value.trim();
       const paymentId = document.getElementById("payIdInput").value.trim();
       const res = await fetch(`${CSO_PAYMENTS_ENDPOINT}/${encodeURIComponent(ref)}/approve`, {
@@ -771,12 +851,10 @@
         body: JSON.stringify({ paymentId })
       });
       const data = await res.json().catch(() => ({}));
-      st.textContent = res.ok ? `Approuvé : ${ref}` : (data.error || `Erreur (${res.status})`);
+      setText("payStatus", res.ok ? `Approuvé : ${ref}` : (data.error || `Erreur (${res.status})`));
       refreshPayments();
     }
-
     async function completePaymentIntent() {
-      const st = document.getElementById("payStatus");
       const ref = document.getElementById("payRefInput").value.trim();
       const paymentId = document.getElementById("payIdInput").value.trim();
       const txid = document.getElementById("payTxInput").value.trim();
@@ -786,7 +864,7 @@
         body: JSON.stringify({ paymentId, txid })
       });
       const data = await res.json().catch(() => ({}));
-      st.textContent = res.ok ? `Rapproché : ${ref}` : (data.error || `Erreur (${res.status})`);
+      setText("payStatus", res.ok ? `Rapproché : ${ref}` : (data.error || `Erreur (${res.status})`));
       refreshPayments();
     }
 
@@ -801,6 +879,7 @@
         if (listRes.ok) {
           const { payments = [] } = await listRes.json();
           const tbody = document.getElementById("paymentsTableBody");
+          if (!tbody) return;
           if (!payments.length) {
             tbody.innerHTML = `<tr><td colspan="6" class="muted">Aucune demande enregistrée.</td></tr>`;
           } else {
@@ -818,9 +897,9 @@
         }
         if (ledgerRes.ok) {
           const { ledger } = await ledgerRes.json();
-          document.getElementById("bucketPending").textContent = `${formatMoney(ledger.pending_pi, 3)} PI`;
-          document.getElementById("bucketBlocked").textContent = `${formatMoney(ledger.blocked_pi, 3)} PI`;
-          document.getElementById("bucketReserved").textContent = `${formatMoney(ledger.reserved_pi, 3)} PI`;
+          setText("bucketPending", `${formatMoney(ledger.pending_pi, 3)} PI`);
+          setText("bucketBlocked", `${formatMoney(ledger.blocked_pi, 3)} PI`);
+          setText("bucketReserved", `${formatMoney(ledger.reserved_pi, 3)} PI`);
         }
       } catch (_) {}
     }
