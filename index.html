@@ -1012,12 +1012,33 @@
         .join("");
       runConversion();
     }
-    
+        function renderSpotTradingReadonly() {
+      const bookEl = document.getElementById("spotOrderBookBox");
+      const execEl = document.getElementById("spotExecutionsBox");
+      if (!bookEl || !execEl) return;
+
+      const pair = document.getElementById("spotPairSelect")?.value || "BTC/USDT";
+      const orderType = document.getElementById("spotOrderType")?.value || "Limit";
+      const qty = document.getElementById("spotQtyInput")?.value || "0.01";
+
+      bookEl.innerHTML = `
+        <div class="muted" style="margin-bottom:6px;"><strong>${pair}</strong> — Type <strong>${orderType}</strong> (lecture seule)</div>
+        <div class="muted">Asks / Bids : indisponibles (connecteur CEX non branché).</div>
+      `;
+
+      execEl.innerHTML = `
+        <div class="muted" style="margin-bottom:6px;">Simulation courante : <strong>${qty}</strong> sur <strong>${pair}</strong>.</div>
+        <div class="muted">Aucune exécution réelle enregistrée.</div>
+      `;
+    }
+
         initPiSdk();
     applyInternalRateDisplay();
     loadRemoteInternalRate();
     renderMarketsOverview();
     syncConverterPairs();
+     renderSpotTradingReadonly();
+    
   </script>
 </body>
 </html>
