@@ -502,6 +502,49 @@ app.get("/api/payments/ledger", requireAuth, (req, res) => {
   res.json({ ledger: buckets });
 });
 
+// 9. Proxy public (lecture seule) pour le carnet d'ordres CEX
+app.get("/api/market/orderbook", async (req, res) => {
+  try {
+    const rawPair = String(req.query.pair || "BTC/USDT")
+      .toUpperCase()
+      .trim();
+    const symbol = rawPair.replace(/[^A-Z0-9]/g, "");
+
+    if (!symbol || symbol.length > 20) {
+      return res.status(400).json({ error: "Paire invalide." });
+    }
+
+    if (symbol.startsWith("PI")) {
+      return res.status(404).json({
+        error: "Paire PI hors connecteur CEX externe."
+      });
+    }
+
+    const url = `https://api.binance.com/api/v3/depth?symbol=${encodeURIComponent(
+      symbol
+    )}&limit=10`;
+    const response = await fetch(url);
+
+    if (!response.ok) {
+      return res.status(502).json({ error: "Source CEX indisponible." });
+    }
+
+    const data = await response.json();
+
+    return res.json({
+      pair: rawPair,
+      symbol,
+      bids: Array.isArray(data.bids) ? data.bids.slice(0, 5) : [],
+      asks: Array.isArray(data.asks) ? data.asks.slice(0, 5) : [],
+      updatedAt: new Date().toISOString()
+    });
+  } catch (err) {
+    return res
+      .status(500)
+      .json({ error: "Erreur serveur carnet d'ordres : " + err.message });
+  }
+});
+
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
   console.log(`CSO Pi backend (non-custodial) running on port ${PORT}`);
