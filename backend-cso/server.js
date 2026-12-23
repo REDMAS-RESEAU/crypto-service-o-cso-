@@ -502,7 +502,7 @@ app.get("/api/payments/ledger", requireAuth, (req, res) => {
   res.json({ ledger: buckets });
 });
 
-// 9. Proxy public (lecture seule) pour le carnet d'ordres CEX
+// 9. Proxy public (lecture seule) pour le carnet d'ordres CEX (avec repli)
 app.get("/api/market/orderbook", async (req, res) => {
   try {
     const rawPair = String(req.query.pair || "BTC/USDT")
@@ -520,24 +520,55 @@ app.get("/api/market/orderbook", async (req, res) => {
       });
     }
 
-    const url = `https://api.binance.com/api/v3/depth?symbol=${encodeURIComponent(
+    // 1) Tentative Binance
+    const binanceUrl = `https://api.binance.com/api/v3/depth?symbol=${encodeURIComponent(
       symbol
     )}&limit=10`;
-    const response = await fetch(url);
-
-    if (!response.ok) {
-      return res.status(502).json({ error: "Source CEX indisponible." });
+    const binanceRes = await fetch(binanceUrl);
+    if (binanceRes.ok) {
+      const data = await binanceRes.json();
+      return res.json({
+        source: "binance",
+        pair: rawPair,
+        symbol,
+        bids: Array.isArray(data.bids) ? data.bids.slice(0, 5) : [],
+        asks: Array.isArray(data.asks) ? data.asks.slice(0, 5) : [],
+        updatedAt: new Date().toISOString()
+      });
     }
 
-    const data = await response.json();
+    // 2) Repli Coinbase Exchange (ex: BTC/USDT -> BTC-USD)
+    const parts = rawPair.split("/").map((p) => p.trim());
+    if (parts.length === 2) {
+      const base = parts[0];
+      const quote = parts[1] === "USDT" ? "USD" : parts[1];
+      const cbProduct = `${base}-${quote}`;
+      const cbUrl = `https://api.exchange.coinbase.com/products/${encodeURIComponent(
+        cbProduct
+      )}/book?level=2`;
 
-    return res.json({
-      pair: rawPair,
-      symbol,
-      bids: Array.isArray(data.bids) ? data.bids.slice(0, 5) : [],
-      asks: Array.isArray(data.asks) ? data.asks.slice(0, 5) : [],
-      updatedAt: new Date().toISOString()
-    });
+      const cbRes = await fetch(cbUrl, {
+        headers: { "User-Agent": "CSO-App/1.0" }
+      });
+
+      if (cbRes.ok) {
+        const cbData = await cbRes.json();
+        return res.json({
+          source: "coinbase",
+          pair: rawPair,
+          symbol: cbProduct,
+          bids: Array.isArray(cbData.bids)
+            ? cbData.bids.slice(0, 5).map(([p, s]) => [String(p), String(s)])
+            : [],
+          asks: Array.isArray(cbData.asks)
+            ? cbData.asks.slice(0, 5).map(([p, s]) => [String(p), String(s)])
+            : [],
+          updatedAt: new Date().toISOString()
+        });
+      }
+    }
+
+    return res.status(502).json({ error: "Source CEX indisponible." });
   } catch (err) {
     return res
       .status(500)
