@@ -1002,35 +1002,66 @@
         `;
       }).join("");
     }
-    function syncConverterPairs() {
-      const marketEl = document.getElementById("marketSelect");
-      const pairEl = document.getElementById("pairSelect");
-      if (!marketEl || !pairEl) return;
-      const market = getMarketById(marketEl.value);
-      pairEl.innerHTML = market.pairs
-        .map(pair => `<option value="${pair}">${pair}</option>`)
-        .join("");
-      runConversion();
+    function syncSpotTradingPairs() {
+  const spotSelect = document.getElementById("spotPairSelect");
+  if (!spotSelect || !Array.isArray(CSO_MARKETS)) return;
+
+  const currentValue = spotSelect.value;
+  const pairs = [];
+
+  CSO_MARKETS.forEach((market) => {
+    if (Array.isArray(market.pairs)) {
+      market.pairs.forEach((pair) => {
+        if (pair !== "Pools Pi DEX" && !pairs.includes(pair)) {
+          pairs.push(pair);
+        }
+      });
     }
-        function renderSpotTradingReadonly() {
-      const bookEl = document.getElementById("spotOrderBookBox");
-      const execEl = document.getElementById("spotExecutionsBox");
-      if (!bookEl || !execEl) return;
+  });
 
-      const pair = document.getElementById("spotPairSelect")?.value || "BTC/USDT";
-      const orderType = document.getElementById("spotOrderType")?.value || "Limit";
-      const qty = document.getElementById("spotQtyInput")?.value || "0.01";
+  spotSelect.innerHTML = pairs
+    .map((pair) => `<option value="${pair}">${pair}</option>`)
+    .join("");
 
-      bookEl.innerHTML = `
-        <div class="muted" style="margin-bottom:6px;"><strong>${pair}</strong> — Type <strong>${orderType}</strong> (lecture seule)</div>
-        <div class="muted">Asks / Bids : indisponibles (connecteur CEX non branché).</div>
-      `;
+  if (currentValue && pairs.includes(currentValue)) {
+    spotSelect.value = currentValue;
+  } else if (pairs.includes("BTC/USDT")) {
+    spotSelect.value = "BTC/USDT";
+  }
+}
 
-      execEl.innerHTML = `
-        <div class="muted" style="margin-bottom:6px;">Simulation courante : <strong>${qty}</strong> sur <strong>${pair}</strong>.</div>
-        <div class="muted">Aucune exécution réelle enregistrée.</div>
-      `;
-    }
+function syncConverterPairs() {
+  const marketEl = document.getElementById("marketSelect");
+  const pairEl = document.getElementById("pairSelect");
+  if (!marketEl || !pairEl) return;
+  const market = getMarketById(marketEl.value);
+  pairEl.innerHTML = market.pairs
+    .map((pair) => `<option value="${pair}">${pair}</option>`)
+    .join("");
+  runConversion();
+}
+
+function renderSpotTradingReadonly() {
+  syncSpotTradingPairs();
+
+  const bookEl = document.getElementById("spotOrderBookBox");
+  const execEl = document.getElementById("spotExecutionsBox");
+  if (!bookEl || !execEl) return;
+
+  const pair = document.getElementById("spotPairSelect")?.value || "BTC/USDT";
+  const orderType = document.getElementById("spotOrderType")?.value || "Limit";
+  const qty = document.getElementById("spotQtyInput")?.value || "0.01";
+
+  bookEl.innerHTML = `
+    <div class="muted" style="margin-bottom:6px;"><strong>${pair}</strong> — Type : ${orderType}</div>
+    <div class="muted">Asks / Bids : indisponibles (connecteur CEX non branché).</div>
+  `;
+
+  execEl.innerHTML = `
+    <div class="muted" style="margin-bottom:6px;">Simulation courante : <strong>${qty} ${pair}</strong></div>
+    <div class="muted">Aucune exécution réelle enregistrée.</div>
+  `;
+}
 
         initPiSdk();
     applyInternalRateDisplay();
